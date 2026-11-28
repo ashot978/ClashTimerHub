@@ -307,6 +307,14 @@ final class Monetization {
   else if(!ok(result))toast(text("Aankoop kon niet worden gestart.","Could not start purchase."));
  }
 
+ void redeemCode(){
+  if(BuildConfig.ISOLATED_PREVIEW){toast(text("Codes verzilveren kan alleen in de Play-versie.","Code redemption is only available in the Play version."));return;}
+  try{
+   Intent intent=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://play.google.com/redeem"));
+   activity.startActivity(intent);
+  }catch(RuntimeException error){toast(text("Kan Google Play niet openen.","Could not open Google Play."));}
+ }
+
  void restore(){
   if(BuildConfig.ISOLATED_PREVIEW){toast(text("Aankopen herstellen wordt getest via Google Play, niet in deze preview.","Purchase restoration is tested through Google Play, not this preview."));return;}
   restoreRequested=true;
