@@ -42,7 +42,7 @@ import java.util.Set;
 final class Monetization {
  private static final String PRODUCT="remove_ads";
  private static final String TEST_APP_OPEN="ca-app-pub-3940256099942544/9257395921";
- private static final long STARTUP_TIMEOUT_MS=4000L;
+ private static final long STARTUP_TIMEOUT_MS=6000L;
  private static final ColdStartAdPolicy PROCESS=new ColdStartAdPolicy();
  private final Activity activity;
  private final Runnable refresh;
@@ -76,10 +76,13 @@ final class Monetization {
  boolean enabled(){return true;}
 
  boolean shouldGateStartup(boolean newInstance,Intent intent){
-  boolean launcher=intent!=null&&Intent.ACTION_MAIN.equals(intent.getAction())
-   &&intent.hasCategory(Intent.CATEGORY_LAUNCHER)&&!intent.hasExtra("openAccount")
-   &&!intent.hasExtra("openSettings")&&!intent.hasExtra("widgetEnableOverlay");
-  launchClaimed=PROCESS.claim(newInstance,launcher);
+  // A real cold launch of MainActivity is eligible, whether from the launcher,
+  // Google Play, or any home-screen widget. Passive widget refreshes never
+  // launch MainActivity and therefore cannot show an advertisement.
+  boolean fullAppLaunch=intent!=null
+   &&!Intent.ACTION_SEND.equals(intent.getAction())
+   &&!Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
+  launchClaimed=PROCESS.claim(newInstance,fullAppLaunch);
   if(!launchClaimed)return false;
   int count=prefs.getInt("launcherStarts",0);
   if(count<Integer.MAX_VALUE)count++;
