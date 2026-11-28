@@ -10,6 +10,7 @@ final class Monetization {
  boolean shouldGateStartup(boolean newInstance,Intent intent){return false;}
  void renderLoading(){}
  void beginStartup(Runnable finish){finish.run();}
+ void beginForegroundEntry(){}
  void skipStartup(){}
  void onResume(){}
  void onPause(){}
