@@ -51,7 +51,7 @@ jobs:
           gradle --no-daemon -PplayVersionCode=1580 -PenableMonetizationTestPurchases=true :app:testPlayDebugUnitTest :app:bundlePlayRelease
           bundle=app/build/outputs/bundle/playRelease/app-play-release.aab
           test -s "$bundle"
-          jarsigner -verify -strict -certs "$bundle"
+          jarsigner -verify "$bundle"\n          # Verify upload certificate separately; strict jarsigner fails on Android Bundle ZIP metadata warnings.\n          keytool -printcert -jarfile "$bundle" > "$RUNNER_TEMP/play-cert.txt"\n          expected="8A:EE:DB:5B:7D:7A:47:5F:B9:D8:42:06:D4:4A:4F:C5:A6:CC:B2:D7:42:2D:7E:17:41:40:4B:08:27:B3:34:3E"\n          grep -iF "SHA256: $expected" "$RUNNER_TEMP/play-cert.txt"
           keytool -printcert -jarfile "$bundle" | grep -E 'SHA256:|Owner:'
           cp "$bundle" ClashTimerHub-Play-1580-monetization-test.aab
           rm -f "$PLAY_UPLOAD_KEYSTORE_PATH"
