@@ -2,6 +2,8 @@ package nl.clashtimerhub.v2;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.IntentSender;
 import android.content.SharedPreferences;
 import android.widget.Toast;
@@ -28,6 +30,7 @@ final class PlayUpdates {
  private boolean resumed;
  private int resumeGeneration;
  private AlertDialog restartDialog;
+ private AlertDialog availableDialog;
 
  PlayUpdates(Activity activity) {
   this.activity = activity;
@@ -52,8 +55,7 @@ final class PlayUpdates {
    }
    if (info.installStatus() == InstallStatus.PENDING || info.installStatus() == InstallStatus.DOWNLOADING
      || info.installStatus() == InstallStatus.INSTALLING) return;
-   if (!canPrompt.getAsBoolean() || info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE
-     || !info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) return;
+   if (!canPrompt.getAsBoolean() || info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) return;
 
    int versionCode = info.availableVersionCode();
    long now = System.currentTimeMillis();
@@ -61,14 +63,28 @@ final class PlayUpdates {
    if (preferences.getInt("promptVersion", -1) == versionCode && now >= lastPrompt
      && now - lastPrompt < PROMPT_INTERVAL_MS) return;
 
-   try {
-    if (manager.startUpdateFlowForResult(info, activity,
-      AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build(), REQUEST_CODE)) {
-     preferences.edit().putInt("promptVersion", versionCode).putLong("promptTime", now).apply();
-    }
-   } catch (IntentSender.SendIntentException unavailable) {
-    // Play can invalidate a pending update offer. A later resume can check again.
-   }
+   if (availableDialog != null) return;
+   availableDialog = new AlertDialog.Builder(activity)
+     .setTitle(text("Update beschikbaar", "Update available"))
+     .setMessage(text("Er is een nieuwere versie van Clash Timer Hub beschikbaar via Google Play. Wil je deze nu installeren?",
+       "A newer version of Clash Timer Hub is available on Google Play. Would you like to update now?"))
+     .setPositiveButton(text("Bijwerken", "Update"), (dialog, which) -> {
+       preferences.edit().putInt("promptVersion", versionCode).putLong("promptTime", System.currentTimeMillis()).apply();
+       if (info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
+        try {
+         if (manager.startUpdateFlowForResult(info, activity,
+           AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build(), REQUEST_CODE)) return;
+        } catch (IntentSender.SendIntentException unavailable) {
+         // Fall back to the official Play listing below.
+        }
+       }
+       openPlayStore();
+     })
+     .setNegativeButton(text("Later", "Later"), (dialog, which) ->
+       preferences.edit().putInt("promptVersion", versionCode).putLong("promptTime", System.currentTimeMillis()).apply())
+     .create();
+   availableDialog.setOnDismissListener(dialog -> availableDialog = null);
+   availableDialog.show();
   });
  }
 
@@ -76,6 +92,24 @@ final class PlayUpdates {
   resumed = false;
   manager.unregisterListener(installListener);
   if (restartDialog != null) restartDialog.dismiss();
+  if (availableDialog != null) availableDialog.dismiss();
+ }
+
+ private void openPlayStore() {
+  try {
+   Intent store = new Intent(Intent.ACTION_VIEW,
+     Uri.parse("market://details?id=" + activity.getPackageName()));
+   store.setPackage("com.android.vending");
+   activity.startActivity(store);
+  } catch (RuntimeException unavailable) {
+   try {
+    activity.startActivity(new Intent(Intent.ACTION_VIEW,
+      Uri.parse("https://play.google.com/store/apps/details?id=" + activity.getPackageName())));
+   } catch (RuntimeException ignored) {
+    Toast.makeText(activity, text("Google Play kon niet worden geopend.", "Could not open Google Play."),
+      Toast.LENGTH_LONG).show();
+   }
+  }
  }
 
  private boolean isVisible() {
