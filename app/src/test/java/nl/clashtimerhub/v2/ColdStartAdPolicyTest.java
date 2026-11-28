@@ -33,6 +33,14 @@ public class ColdStartAdPolicyTest {
   assertTrue(ColdStartAdPolicy.eligible(2,false));
   assertFalse(ColdStartAdPolicy.eligible(10,true));
  }
+ @Test public void fifteenMinuteCooldownCountsFromActualDisplay(){
+  long shown=1700000000000L;
+  assertTrue(ColdStartAdPolicy.cooldownElapsed(shown,0));
+  assertFalse(ColdStartAdPolicy.cooldownElapsed(shown+14*60*1000L,shown));
+  assertFalse(ColdStartAdPolicy.cooldownElapsed(shown+899999L,shown));
+  assertTrue(ColdStartAdPolicy.cooldownElapsed(shown+900000L,shown));
+  assertTrue(ColdStartAdPolicy.cooldownElapsed(shown-1,shown)); // Clock reset.
+ }
  @Test public void displayOnlyDuringLoadingWithConsentAndVerifiedUnownedState(){
   assertTrue(ColdStartAdPolicy.mayShow(true,true,true,true,false,false,false));
   assertFalse(ColdStartAdPolicy.mayShow(false,true,true,true,false,false,false));
