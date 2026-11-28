@@ -449,6 +449,8 @@ public final class MainActivity extends Activity {
    LinearLayout premium=settingsSection(left,en?"★  AD-FREE":"★  ADVERTENTIEVRIJ","");
    settingsItem(premium,"★",en?"Remove ads permanently":"Verwijder advertenties permanent",
     monetization.statusText(),monetization::purchase);
+   settingsItem(premium,"🎟",en?"Redeem Premium code":"Premiumcode invoeren",
+    en?"Enter your code securely in Google Play":"Voer je code veilig in via Google Play",monetization::redeemCode);
    settingsItem(premium,"↻",en?"Restore purchase":"Aankoop herstellen",
     en?"Restore using your Google Play account":"Herstel via je Google Play-account",monetization::restore);
    if(monetization.privacyOptionsRequired())
