@@ -11,11 +11,22 @@ public class ColdStartAdPolicyTest {
   assertFalse(p.claim(false,true));
   assertTrue(new ColdStartAdPolicy().claim(true,true));
  }
- @Test public void widgetAndRecreatedActivitiesNeverStartAds(){
-  ColdStartAdPolicy widget=new ColdStartAdPolicy();
-  assertFalse(widget.claim(true,false));
-  assertFalse(widget.claim(true,true));
+ @Test public void tappingAnyWidgetCanStartAnAdOnColdLaunch(){
+  // Widget account, settings, and overlay navigation launch the full activity.
+  for(int widgetType=0;widgetType<3;widgetType++)
+   assertTrue(new ColdStartAdPolicy().claim(true,true));
+ }
+ @Test public void backgroundWidgetUpdatesAndRecreatedActivitiesNeverStartAds(){
+  ColdStartAdPolicy backgroundOnly=new ColdStartAdPolicy();
+  assertFalse(backgroundOnly.claim(true,false));
+  assertFalse(backgroundOnly.claim(true,true));
   assertFalse(new ColdStartAdPolicy().claim(false,true));
+ }
+ @Test public void openingAlreadyRunningAppNeverClaimsAnotherAd(){
+  ColdStartAdPolicy process=new ColdStartAdPolicy();
+  assertTrue(process.claim(true,true));
+  assertFalse(process.claim(false,true));
+  assertFalse(process.claim(true,true));
  }
  @Test public void firstLaunchAndPremiumAreExempt(){
   assertFalse(ColdStartAdPolicy.eligible(1,false));
