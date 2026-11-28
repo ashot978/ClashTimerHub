@@ -103,6 +103,9 @@ final class Monetization {
   // Only from onStart/onResume of the full-screen Activity, never a passive widget refresh.
   if(!eligibleEntry())return;
   displayed=false;adRequested=false;
+  // Re-check consent for each eligible foreground entry; an earlier non-ad
+  // launch may have refreshed consent without showing the necessary form.
+  consentRequested=false;consentReady=false;
   FrameLayout root=activity.findViewById(android.R.id.content);
   if(root==null)return;
   foregroundOverlay=createLoadingView();
