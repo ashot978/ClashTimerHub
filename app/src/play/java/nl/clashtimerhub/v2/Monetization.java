@@ -8,6 +8,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -43,7 +45,6 @@ final class Monetization {
  private static final String PRODUCT="remove_ads";
  private static final String TEST_APP_OPEN="ca-app-pub-3940256099942544/9257395921";
  private static final long STARTUP_TIMEOUT_MS=6000L;
- private static final ColdStartAdPolicy PROCESS=new ColdStartAdPolicy();
  private final Activity activity;
  private final Runnable refresh;
  private final SharedPreferences prefs;
@@ -54,6 +55,7 @@ final class Monetization {
  private boolean resumed,closed,connecting,ownershipKnown,premium,pendingPurchase;
  private boolean launchClaimed,consentRequested,consentReady,loading,consentShowing,adRequested,adShowing,displayed;
  private boolean restoreRequested;
+ private View foregroundOverlay;
  private int queryGeneration;
  private Runnable finishStartup;
  private ProductDetails product;
@@ -82,15 +84,39 @@ final class Monetization {
   boolean fullAppLaunch=intent!=null
    &&!Intent.ACTION_SEND.equals(intent.getAction())
    &&!Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
-  launchClaimed=PROCESS.claim(newInstance,fullAppLaunch);
+  launchClaimed=newInstance&&fullAppLaunch;
   if(!launchClaimed)return false;
+  return eligibleEntry();
+ }
+
+ private boolean eligibleEntry(){
   int count=prefs.getInt("launcherStarts",0);
   if(count<Integer.MAX_VALUE)count++;
   prefs.edit().putInt("launcherStarts",count).apply();
-  return ColdStartAdPolicy.eligible(count,premium);
+  return ColdStartAdPolicy.eligible(count,premium)
+   &&ColdStartAdPolicy.cooldownElapsed(System.currentTimeMillis(),
+     prefs.getLong("lastAdShownAt",0));
+ }
+
+ void beginForegroundEntry(){
+  if(closed||loading||!resumed||premium||pendingPurchase)return;
+  // Only from onStart/onResume of the full-screen Activity, never a passive widget refresh.
+  if(!eligibleEntry())return;
+  displayed=false;adRequested=false;
+  FrameLayout root=activity.findViewById(android.R.id.content);
+  if(root==null)return;
+  foregroundOverlay=createLoadingView();
+  root.addView(foregroundOverlay,new FrameLayout.LayoutParams(
+   FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT));
+  beginStartup(()->{});
+ }
  }
 
  void renderLoading(){
+  activity.setContentView(createLoadingView());
+ }
+
+ private LinearLayout createLoadingView(){
   LinearLayout screen=new LinearLayout(activity);
   screen.setOrientation(LinearLayout.VERTICAL);
   screen.setGravity(Gravity.CENTER);
@@ -106,15 +132,14 @@ final class Monetization {
   Button skip=new Button(activity);
   skip.setText(text("Doorgaan","Continue"));skip.setOnClickListener(v->skipStartup());
   screen.addView(skip);
-  activity.setContentView(screen);
+  return screen;
  }
 
  void onResume(){
   resumed=true;
   connect();
   // Non-ad launches may refresh the privacy choices, but never present a surprise form.
-  if(launchClaimed&&!ColdStartAdPolicy.eligible(prefs.getInt("launcherStarts",0),premium))
-   requestConsent(false);
+  if(launchClaimed&&!loading)requestConsent(false);
  }
 
  void beginStartup(Runnable finish){
@@ -124,7 +149,8 @@ final class Monetization {
   loading=true;
   if(premium){finish();return;}
   handler.postDelayed(timeout,STARTUP_TIMEOUT_MS);
-  requestConsent(true);
+  if(!consentRequested)requestConsent(true);
+  else if(consent.canRequestAds()){consentReady=true;maybeAd();}
   maybeAd();
  }
 
@@ -141,12 +167,22 @@ final class Monetization {
  private void finish(){
   handler.removeCallbacks(timeout);
   loading=false;
+  if(foregroundOverlay!=null){
+   FrameLayout root=activity.findViewById(android.R.id.content);
+   if(root!=null)root.removeView(foregroundOverlay);
+   foregroundOverlay=null;
+  }
   Runnable continuation=finishStartup;finishStartup=null;
   if(!closed&&continuation!=null)continuation.run();
  }
 
  void close(){
   closed=true;resumed=false;loading=false;finishStartup=null;
+  if(foregroundOverlay!=null){
+   FrameLayout root=activity.findViewById(android.R.id.content);
+   if(root!=null)root.removeView(foregroundOverlay);
+   foregroundOverlay=null;
+  }
   handler.removeCallbacksAndMessages(null);
   billing.endConnection();
  }
@@ -207,6 +243,9 @@ final class Monetization {
       if(!mayShow())return;
       displayed=true;adShowing=true;handler.removeCallbacks(timeout);
       ad.setFullScreenContentCallback(new FullScreenContentCallback(){
+       @Override public void onAdShowedFullScreenContent(){
+        prefs.edit().putLong("lastAdShownAt",System.currentTimeMillis()).apply();
+       }
        @Override public void onAdDismissedFullScreenContent(){onMain(()->{adShowing=false;finish();});}
        @Override public void onAdFailedToShowFullScreenContent(AdError error){onMain(()->{adShowing=false;finish();});}
       });
