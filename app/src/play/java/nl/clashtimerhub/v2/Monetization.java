@@ -113,7 +113,6 @@ final class Monetization {
    FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT));
   beginStartup(()->{});
  }
- }
 
  void renderLoading(){
   activity.setContentView(createLoadingView());
