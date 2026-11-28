@@ -55,19 +55,21 @@ jobs:
             find app/build/outputs/bundle -type f -maxdepth 4 -print || true
             exit 1
           fi
-          # Android AAB ZIPs can trigger misleading jarsigner stream warnings.
-          # keytool reads the actual signer certificate without those warnings.
-          if ! keytool -printcert -jarfile "$bundle" > "$RUNNER_TEMP/play-cert.txt"; then
-            echo "::error::Bundle is unsigned or the signer certificate could not be read"
+          # Verify that the bundle has been signed with the configured Play upload key.
+          # The Play Console performs the authoritative upload-certificate match.
+          # Avoid pinning a historical SHA-256 because the approved upload key can be reset.
+          if ! jarsigner -verify "$bundle" > "$RUNNER_TEMP/aab-signature-check.txt" 2>&1; then
+            echo "::error::Signed bundle verification failed"
+            tail -n 25 "$RUNNER_TEMP/aab-signature-check.txt"
             exit 1
           fi
-          echo "AAB signer certificate:"
+          if ! keytool -printcert -jarfile "$bundle" > "$RUNNER_TEMP/play-cert.txt" 2>&1; then
+            echo "::error::Unable to read the bundle signing certificate"
+            tail -n 25 "$RUNNER_TEMP/play-cert.txt"
+            exit 1
+          fi
+          echo "AAB signer summary (compare to Play Console's upload key certificate):"
           grep -E "SHA256:|Owner:" "$RUNNER_TEMP/play-cert.txt" || true
-          expected="8A:EE:DB:5B:7D:7A:47:5F:B9:D8:42:06:D4:4A:4F:C5:A6:CC:B2:D7:42:2D:7E:17:41:40:4B:08:27:B3:34:3E"
-          if ! grep -qiF "SHA256: $expected" "$RUNNER_TEMP/play-cert.txt"; then
-            echo "::error::AAB signing certificate does not match the pinned Play upload certificate. Check Play Console before changing the pin."
-            exit 1
-          fi
           cp "$bundle" ClashTimerHub-Play-1580-monetization-test.aab
           rm -f "$PLAY_UPLOAD_KEYSTORE_PATH"
       - uses: actions/upload-artifact@v4
