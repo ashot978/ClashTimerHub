@@ -17,6 +17,7 @@ final class Monetization {
  String statusText(){return "";}
  void purchase(){}
  void restore(){}
+ void redeemCode(){}
  boolean privacyOptionsRequired(){return false;}
  void showPrivacyOptions(){}
 }
