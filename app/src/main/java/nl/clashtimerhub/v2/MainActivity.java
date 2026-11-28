@@ -99,6 +99,7 @@ public final class MainActivity extends Activity {
  private PlayUpdates playUpdates;
  private Monetization monetization;
  private boolean initialContentReady,activityResumed,contentResumed,initialPermissionPrompt;
+ private boolean reopenedFullScreen;
  private String lastLoadedSnapshot="";
  private boolean foldExpanded=false;
  private LinearLayout detailPanel;
@@ -113,12 +114,17 @@ public final class MainActivity extends Activity {
   updateActivityVisible=true;
   autoUpdateCheckedInForeground=false;
   updatePromptShownInForeground=false;
+  if(initialContentReady)reopenedFullScreen=true;
  }
  @Override protected void onResume(){
   super.onResume();
   activityResumed=true;
   monetization.onResume();
   if(!initialContentReady){monetization.beginStartup(this::finishInitialContent);return;}
+  if(reopenedFullScreen){
+   reopenedFullScreen=false;
+   monetization.beginForegroundEntry();
+  }
   resumeContent();
  }
  private void resumeContent(){
