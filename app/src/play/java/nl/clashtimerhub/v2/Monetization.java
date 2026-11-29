@@ -60,7 +60,24 @@ final class Monetization {
  private View foregroundOverlay;
  private int queryGeneration;
  private int ownershipRetries;
+ private int backgroundOwnershipChecks;
  private final Runnable ownershipRetry=this::retryOwnershipIfReady;
+ // Resolve codes redeemed in an earlier version or outside the app.
+ // These checks do not restart the app or block the screen.
+ private final Runnable backgroundOwnershipCheck=new Runnable(){
+  @Override public void run(){
+   if(closed||!resumed||premium||awaitingRedeem||backgroundOwnershipChecks<=0)return;
+   if(!billing.isReady()){connect();scheduleBackgroundOwnershipCheck();return;}
+   backgroundOwnershipChecks--;
+   queryOwnership();
+   scheduleBackgroundOwnershipCheck();
+  }
+ };
+ private void scheduleBackgroundOwnershipCheck(){
+  handler.removeCallbacks(backgroundOwnershipCheck);
+  if(!closed&&resumed&&!premium&&!awaitingRedeem&&backgroundOwnershipChecks>0)
+   handler.postDelayed(backgroundOwnershipCheck,backgroundOwnershipChecks==3?7000L:15000L);
+ }
 
  private void retryOwnershipIfReady(){
   if(!closed&&resumed&&!premium&&billing.isReady())queryOwnership();
@@ -154,11 +171,14 @@ final class Monetization {
    awaitingRedeem=prefs.getBoolean("awaitingRedeem",false);
    ownershipKnown=false;
    ownershipRetries=0;
+   backgroundOwnershipChecks=premium?0:3;
    handler.removeCallbacks(ownershipRetry);
+   handler.removeCallbacks(backgroundOwnershipCheck);
    // Rebuild Settings immediately on return, instead of keeping stale Buy buttons.
    refresh.run();
   }
   connect();
+  if(!BuildConfig.ISOLATED_PREVIEW)scheduleBackgroundOwnershipCheck();
   // Non-ad launches may refresh the privacy choices, but never present a surprise form.
   if(launchClaimed&&!loading)requestConsent(false);
  }
@@ -178,6 +198,7 @@ final class Monetization {
  void onPause(){
   resumed=false;
   handler.removeCallbacks(ownershipRetry);
+  handler.removeCallbacks(backgroundOwnershipCheck);
   ++queryGeneration; // Ignore purchase checks started before leaving the app.
   // Never show a delayed ad when the user returns from another app.
   if(loading&&!adShowing&&!consentShowing)finish();
@@ -207,6 +228,7 @@ final class Monetization {
    foregroundOverlay=null;
   }
   handler.removeCallbacks(ownershipRetry);
+  handler.removeCallbacks(backgroundOwnershipCheck);
   handler.removeCallbacksAndMessages(null);
   billing.endConnection();
  }
@@ -470,6 +492,8 @@ final class Monetization {
   if(premium==value)return;
   premium=value;prefs.edit().putBoolean("adFree",value).apply();
   if(value){
+   backgroundOwnershipChecks=0;
+   handler.removeCallbacks(backgroundOwnershipCheck);
    adRequested=false;
    ownershipKnown=true;
    awaitingRedeem=false;
