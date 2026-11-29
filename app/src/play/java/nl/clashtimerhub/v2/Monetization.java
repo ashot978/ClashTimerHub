@@ -139,6 +139,9 @@ final class Monetization {
 
  void onResume(){
   resumed=true;
+  // Always recheck owned INAPP purchases on return from Play and on a new device.
+  // Never show an ad using a stale 'not Premium' result from a previous resume.
+  if(!BuildConfig.ISOLATED_PREVIEW)ownershipKnown=false;
   connect();
   // Non-ad launches may refresh the privacy choices, but never present a surprise form.
   if(launchClaimed&&!loading)requestConsent(false);
@@ -293,6 +296,8 @@ final class Monetization {
      else if(purchase.getPurchaseState()==Purchase.PurchaseState.PENDING)pending=true;
     }
     ownershipKnown=true;pendingPurchase=pending;setPremium(owned);
+    // A confirmed Play entitlement wins over an in-flight ad request.
+    if(owned&&loading&&!adShowing)finish();
     if(restoreRequested){
      restoreRequested=false;
      toast(owned?text("Aankoop hersteld.","Purchase restored."):
@@ -382,9 +387,14 @@ final class Monetization {
    toast(text("Aankoop niet afgerond.","Purchase not completed."));
  }
 
+ boolean isPremium(){return premium;}
+
+ boolean premiumStatusPending(){return !ownershipKnown&&!premium;}
+
  private void setPremium(boolean value){
   if(premium==value)return;
   premium=value;prefs.edit().putBoolean("adFree",value).apply();
+  if(value){adRequested=false;}
  }
 
  private void acknowledge(Purchase purchase){
