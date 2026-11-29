@@ -453,10 +453,44 @@ public final class MainActivity extends Activity {
   if(monetization.enabled()){
    boolean en=I18n.english(this);
    LinearLayout premium=settingsSection(left,en?"★  AD-FREE":"★  ADVERTENTIEVRIJ","");
-   settingsItem(premium,"★",en?"Remove ads permanently":"Verwijder advertenties permanent",
-    monetization.statusText(),monetization::purchase);
-   settingsItem(premium,"🎟",en?"Redeem Premium code":"Premiumcode invoeren",
-    en?"Enter your code securely in Google Play":"Voer je code veilig in via Google Play",monetization::redeemCode);
+   if(monetization.isPremium()){
+    // Informational status only: no purchase / redeem action for Premium accounts.
+    LinearLayout confirmed=new LinearLayout(this);
+    confirmed.setOrientation(LinearLayout.HORIZONTAL);
+    confirmed.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    confirmed.setMinimumHeight(dp(74));
+    confirmed.setPadding(dp(13),dp(10),dp(10),dp(10));
+    confirmed.setBackground(shape(0xff203d34,10));
+    TextView check=label("✓",23);
+    check.setTextColor(0xffc7ffe1);
+    check.setGravity(android.view.Gravity.CENTER);
+    check.setBackground(shape(0xff218452,50));
+    LinearLayout.LayoutParams checkLayout=new LinearLayout.LayoutParams(dp(42),dp(42));
+    checkLayout.setMargins(0,0,dp(12),0);
+    confirmed.addView(check,checkLayout);
+    LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);
+    TextView name=label(en?"Premium Active":"Premium actief",16);
+    name.setTypeface(null,android.graphics.Typeface.BOLD);
+    name.setTextColor(0xffb5f7ce);
+    copy.addView(name);
+    TextView info=label(en?"Ad-free enabled · Permanent access · Google Play":
+      "Advertentievrij · Permanente toegang · Google Play",11);
+    info.setTextColor(0xffd0e7dc);
+    info.setMaxLines(2);
+    copy.addView(info);
+    confirmed.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+    premium.addView(confirmed,new LinearLayout.LayoutParams(-1,-2));
+   }else if(monetization.premiumStatusPending()){
+    TextView status=label(en?"Checking Premium with Google Play…":
+      "Premium wordt gecontroleerd via Google Play…",13);
+    status.setPadding(dp(12),dp(12),dp(8),dp(14));
+    premium.addView(status);
+   }else{
+    settingsItem(premium,"★",en?"Remove ads permanently":"Verwijder advertenties permanent",
+     monetization.statusText(),monetization::purchase);
+    settingsItem(premium,"🎟",en?"Redeem Premium code":"Premiumcode invoeren",
+     en?"Enter your code securely in Google Play":"Voer je code veilig in via Google Play",monetization::redeemCode);
+   }
    // Play purchases and redeemed codes are restored automatically on resume.
    if(monetization.privacyOptionsRequired())
     settingsItem(premium,"ⓘ",en?"Ad privacy choices":"Privacykeuzes voor advertenties",
