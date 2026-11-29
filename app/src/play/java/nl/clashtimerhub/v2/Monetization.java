@@ -249,7 +249,7 @@ final class Monetization {
  }
 
  private boolean mayShow(){
-  return !closed&&!awaitingRedeem&&!activity.isFinishing()&&!activity.isDestroyed()&&
+  return !closed&&!awaitingRedeem&&!redeemNotConfirmed&&!activity.isFinishing()&&!activity.isDestroyed()&&
    ColdStartAdPolicy.mayShow(loading,resumed,consentReady&&consent.canRequestAds(),
     ownershipKnown,premium,pendingPurchase,displayed);
  }
@@ -305,6 +305,19 @@ final class Monetization {
    .setProductType(BillingClient.ProductType.INAPP).build(),(result,purchases)->onMain(()->{
     if(closed||generation!=queryGeneration)return;
     if(!ok(result)){
+     if(awaitingRedeem&&resumed&&ownershipRetries<REDEMPTION_OWNERSHIP_RETRIES){
+      ownershipRetries++;
+      handler.removeCallbacks(ownershipRetry);
+      handler.postDelayed(ownershipRetry,2500L);
+      return;
+     }
+     if(awaitingRedeem){
+      awaitingRedeem=false;
+      redeemNotConfirmed=true;
+      prefs.edit().remove("awaitingRedeem").apply();
+      // A network error cannot prove a user is not Premium.
+      refresh.run();
+     }
      if(restoreRequested){restoreRequested=false;toast(text("Herstellen mislukt. Probeer opnieuw.","Restore failed. Try again."));}
      if(loading)finish();return;
     }
