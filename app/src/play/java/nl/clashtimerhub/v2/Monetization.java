@@ -265,6 +265,8 @@ final class Monetization {
     else{
      billingDiagnosis="Play verbinding: "+result.getResponseCode();
      Log.w(TAG,billingDiagnosis);
+     if(redeemReturn&&retriesLeft>0)scheduleRedeemRetry();
+     else if(!isPremium())updateStatus(Status.FREE);
      refresh.run();
      if(loading)finish();
     }
@@ -307,13 +309,20 @@ final class Monetization {
       prefs.edit().remove("awaitingRedeem").apply();
       updateStatus(Status.PREMIUM);
      }else{
-      // Only a successful Play response can invalidate cached ownership.
-      updateStatus(pending?Status.CHECKING:Status.FREE);
-      if(redeemReturn&&retriesLeft>0){
-       scheduleRedeemRetry();
-      }else if(redeemReturn){
-       redeemReturn=false;
-       prefs.edit().remove("awaitingRedeem").apply();
+      // A confirmed permanent entitlement from an earlier version is
+      // preserved across upgrades. An empty client query is not proof of
+      // a refund or revocation; that requires an authoritative backend.
+      if(!isPremium()){
+       if(redeemReturn&&retriesLeft>0){
+        updateStatus(Status.CHECKING);
+        scheduleRedeemRetry();
+       }else{
+        updateStatus(pending?Status.CHECKING:Status.FREE);
+        if(redeemReturn){
+         redeemReturn=false;
+         prefs.edit().remove("awaitingRedeem").apply();
+        }
+       }
       }
      }
     }else{
@@ -321,6 +330,7 @@ final class Monetization {
      Log.w(TAG,billingDiagnosis);
      // No network / temporary failure is not proof of no entitlement.
      if(redeemReturn&&retriesLeft>0)scheduleRedeemRetry();
+     else if(!isPremium())updateStatus(Status.FREE);
     }
     refresh.run();
     if(queryAgain){queryAgain=false;queryPurchases();}
@@ -347,7 +357,9 @@ final class Monetization {
   status=next;
   boolean premium=next==Status.PREMIUM;
   // Preserve the key used in all earlier releases (migration for existing buyers).
-  if(next!=Status.CHECKING)prefs.edit().putBoolean("adFree",premium).apply();
+  // Only write a confirmed Premium grant; do not erase older valid grants
+  // merely because one Play query returned an empty set.
+  if(premium)prefs.edit().putBoolean("adFree",true).apply();
   if(premium){
    adRequested=false;
    if(loading&&!adShowing)finish();
