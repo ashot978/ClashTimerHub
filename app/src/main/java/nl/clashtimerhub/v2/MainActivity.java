@@ -517,6 +517,9 @@ public final class MainActivity extends Activity {
      monetization.statusText(),monetization::purchase);
     settingsItem(premium,"🎟",en?"Redeem Premium code":"Premiumcode invoeren",
      en?"Enter your code securely in Google Play":"Voer je code veilig in via Google Play",monetization::redeemCode);
+    settingsItem(premium,"✓",en?"Already redeemed a code?":"Code al verzilverd?",
+     en?"Check your Premium access with Google Play":"Controleer je Premiumrecht via Google Play",
+     monetization::checkRedeemedCode);
    }
    // Play purchases and redeemed codes are restored automatically on resume.
    if(monetization.privacyOptionsRequired())
