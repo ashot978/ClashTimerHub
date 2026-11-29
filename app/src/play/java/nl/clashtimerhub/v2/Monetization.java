@@ -6,10 +6,11 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -40,59 +41,52 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Closed-test prototype. Uses only official test ad IDs; no live monetization. */
+/**
+ * One Play-managed non-consumable entitlement: remove_ads.
+ *
+ * Only a PURCHASED item returned by Google Play grants Premium.
+ * The previously confirmed entitlement is cached for instant startup after
+ * an update. A successful fresh query reconciles that cache (including
+ * refunds); failed/offline queries never invalidate it.
+ *
+ * Play Store promo-code redemption is an out-of-app purchase. Query on every
+ * foreground entry, not only after this app launched the redemption screen.
+ */
 final class Monetization {
+ private static final String TAG="ClashPremium";
  private static final String PRODUCT="remove_ads";
  private static final String TEST_APP_OPEN="ca-app-pub-3940256099942544/9257395921";
- private static final long STARTUP_TIMEOUT_MS=6000L;
- private static final int NORMAL_OWNERSHIP_RETRIES=2;
- private static final int REDEMPTION_OWNERSHIP_RETRIES=12;
+ private static final long STARTUP_TIMEOUT_MS=6500L;
+ private static final long[] REDEEM_RETRY_MS={2000L,5000L,10000L,20000L};
+ private enum Status { CHECKING, FREE, PREMIUM }
+
  private final Activity activity;
  private final Runnable refresh;
  private final SharedPreferences prefs;
- private final ConsentInformation consent;
  private final Handler handler=new Handler(Looper.getMainLooper());
  private final BillingClient billing;
+ private final ConsentInformation consent;
  private final Set<String> acknowledging=new HashSet<>();
- private boolean resumed,closed,connecting,ownershipKnown,premium,pendingPurchase;
- private boolean launchClaimed,consentRequested,consentReady,loading,consentShowing,adRequested,adShowing,displayed;
- private boolean restoreRequested,awaitingRedeem,redeemNotConfirmed;
- private String billingDiagnosis="Nog niet gecontroleerd";
- private View foregroundOverlay;
- private int queryGeneration;
- private int ownershipRetries;
- private int backgroundOwnershipChecks;
- private final Runnable ownershipRetry=this::retryOwnershipIfReady;
- // Resolve codes redeemed in an earlier version or outside the app.
- // These checks do not restart the app or block the screen.
- private final Runnable backgroundOwnershipCheck=this::checkBackgroundOwnership;
- private void checkBackgroundOwnership(){
-  if(closed||!resumed||premium||awaitingRedeem||backgroundOwnershipChecks<=0)return;
-  if(!billing.isReady()){connect();scheduleBackgroundOwnershipCheck();return;}
-  backgroundOwnershipChecks--;
-  queryOwnership();
-  scheduleBackgroundOwnershipCheck();
- }
- private void scheduleBackgroundOwnershipCheck(){
-  handler.removeCallbacks(backgroundOwnershipCheck);
-  if(!closed&&resumed&&!premium&&!awaitingRedeem&&backgroundOwnershipChecks>0)
-   handler.postDelayed(backgroundOwnershipCheck,backgroundOwnershipChecks==3?7000L:15000L);
- }
-
- private void retryOwnershipIfReady(){
-  if(!closed&&resumed&&!premium&&billing.isReady())queryOwnership();
- }
+ private Status status;
+ private boolean resumed,closed,connecting,queryInFlight,queryAgain,redeemReturn;
+ private boolean startAdEligible,loading,consentRequested,consentReady,consentShowing,adRequested,adShowing,adDisplayed;
+ private int queryGeneration,retriesLeft;
+ private int retryIndex;
  private Runnable finishStartup;
+ private View foregroundOverlay;
  private ProductDetails product;
  private ProductDetails.OneTimePurchaseOfferDetails offer;
+ private String billingDiagnosis="Niet gecontroleerd";
  private final Runnable timeout=this::finish;
+ private final Runnable retry=this::retryPurchaseCheck;
 
  Monetization(Activity activity,Runnable refresh){
   this.activity=activity;
   this.refresh=refresh;
   prefs=activity.getSharedPreferences("playMonetization",Activity.MODE_PRIVATE);
-  premium=prefs.getBoolean("adFree",false);
-  awaitingRedeem=prefs.getBoolean("awaitingRedeem",false);
+  status=prefs.getBoolean("adFree",false)?Status.PREMIUM:Status.CHECKING;
+  // Do not lose the return marker if the OS kills our activity in Play Store.
+  redeemReturn=prefs.getBoolean("awaitingRedeem",false);
   consent=UserMessagingPlatform.getConsentInformation(activity);
   billing=BillingClient.newBuilder(activity.getApplicationContext())
    .setListener((result,purchases)->onMain(()->purchasesUpdated(result,purchases)))
@@ -102,47 +96,29 @@ final class Monetization {
  }
 
  boolean enabled(){return true;}
+ boolean isPremium(){return status==Status.PREMIUM;}
+ boolean premiumStatusPending(){return status==Status.CHECKING;}
+ boolean redemptionNotConfirmed(){return false;}
+ String billingDiagnosis(){return billingDiagnosis;}
 
  boolean shouldGateStartup(boolean newInstance,Intent intent){
-  // A real cold launch of MainActivity is eligible, whether from the launcher,
-  // Google Play, or any home-screen widget. Passive widget refreshes never
-  // launch MainActivity and therefore cannot show an advertisement.
   boolean fullAppLaunch=intent!=null
    &&!Intent.ACTION_SEND.equals(intent.getAction())
    &&!Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
-  launchClaimed=newInstance&&fullAppLaunch;
-  if(!launchClaimed||awaitingRedeem)return false;
-  return eligibleEntry();
+  startAdEligible=newInstance&&fullAppLaunch&&!redeemReturn&&eligibleEntry();
+  return startAdEligible;
  }
 
  private boolean eligibleEntry(){
-  int count=prefs.getInt("launcherStarts",0);
-  if(count<Integer.MAX_VALUE)count++;
-  prefs.edit().putInt("launcherStarts",count).apply();
-  return ColdStartAdPolicy.eligible(count,premium)
-   &&ColdStartAdPolicy.cooldownElapsed(System.currentTimeMillis(),
-     prefs.getLong("lastAdShownAt",0));
+  if(isPremium())return false;
+  int starts=prefs.getInt("launcherStarts",0);
+  if(starts<Integer.MAX_VALUE)starts++;
+  prefs.edit().putInt("launcherStarts",starts).apply();
+  return ColdStartAdPolicy.cooldownElapsed(System.currentTimeMillis(),
+   prefs.getLong("lastAdShownAt",0));
  }
 
- void beginForegroundEntry(){
-  if(closed||loading||!resumed||premium||pendingPurchase||awaitingRedeem)return;
-  // Only from onStart/onResume of the full-screen Activity, never a passive widget refresh.
-  if(!eligibleEntry())return;
-  displayed=false;adRequested=false;
-  // Re-check consent for each eligible foreground entry; an earlier non-ad
-  // launch may have refreshed consent without showing the necessary form.
-  consentRequested=false;consentReady=false;
-  FrameLayout root=activity.findViewById(android.R.id.content);
-  if(root==null)return;
-  foregroundOverlay=createLoadingView();
-  root.addView(foregroundOverlay,new FrameLayout.LayoutParams(
-   FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT));
-  beginStartup(()->{});
- }
-
- void renderLoading(){
-  activity.setContentView(createLoadingView());
- }
+ void renderLoading(){activity.setContentView(createLoadingView());}
 
  private LinearLayout createLoadingView(){
   LinearLayout screen=new LinearLayout(activity);
@@ -151,62 +127,62 @@ final class Monetization {
   screen.setPadding(24,24,24,24);
   screen.setBackgroundColor(0xff160f25);
   TextView title=new TextView(activity);
-  title.setText("CLASH TIMER HUB");title.setTextSize(24);title.setTextColor(0xffffd88a);
-  title.setGravity(Gravity.CENTER);screen.addView(title);
+  title.setText("CLASH TIMER HUB");title.setTextSize(24);
+  title.setTextColor(0xffffd88a);title.setGravity(Gravity.CENTER);
+  screen.addView(title);
   ProgressBar progress=new ProgressBar(activity);screen.addView(progress);
   TextView subtitle=new TextView(activity);
-  subtitle.setText(text("App wordt gestart…","Starting app…"));subtitle.setTextColor(Color.WHITE);
-  subtitle.setGravity(Gravity.CENTER);screen.addView(subtitle);
+  subtitle.setText(text("App wordt gestart…","Starting app…"));
+  subtitle.setTextColor(Color.WHITE);subtitle.setGravity(Gravity.CENTER);
+  screen.addView(subtitle);
   Button skip=new Button(activity);
-  skip.setText(text("Doorgaan","Continue"));skip.setOnClickListener(v->skipStartup());
+  skip.setText(text("Doorgaan","Continue"));
+  skip.setOnClickListener(v->skipStartup());
   screen.addView(skip);
   return screen;
  }
 
  void onResume(){
   resumed=true;
-  // Always recheck owned INAPP purchases on return from Play and on a new device.
-  // Never show an ad using a stale 'not Premium' result from a previous resume.
-  if(!BuildConfig.ISOLATED_PREVIEW){
-   awaitingRedeem=prefs.getBoolean("awaitingRedeem",false);
-   ownershipKnown=false;
-   ownershipRetries=0;
-   backgroundOwnershipChecks=premium?0:3;
-   handler.removeCallbacks(ownershipRetry);
-   handler.removeCallbacks(backgroundOwnershipCheck);
-   // Rebuild Settings immediately on return, instead of keeping stale Buy buttons.
-   refresh.run();
-  }
-  connect();
-  if(!BuildConfig.ISOLATED_PREVIEW)scheduleBackgroundOwnershipCheck();
-  // Non-ad launches may refresh the privacy choices, but never present a surprise form.
-  if(launchClaimed&&!loading)requestConsent(false);
- }
-
- void beginStartup(Runnable finish){
-  if(closed)return;
-  if(finishStartup!=null)return;
-  finishStartup=finish;
-  loading=true;
-  if(premium||awaitingRedeem){finish();return;}
-  handler.postDelayed(timeout,STARTUP_TIMEOUT_MS);
-  if(!consentRequested)requestConsent(true);
-  else if(consent.canRequestAds()){consentReady=true;maybeAd();}
-  maybeAd();
+  // Every entry reconciles Play purchases, including codes redeemed before
+  // installing this release. No restore button is ever required.
+  if(!isPremium())status=Status.CHECKING;
+  refresh.run();
+  if(redeemReturn){retryIndex=0;retriesLeft=REDEEM_RETRY_MS.length;}
+  connectAndCheck();
  }
 
  void onPause(){
   resumed=false;
-  handler.removeCallbacks(ownershipRetry);
-  handler.removeCallbacks(backgroundOwnershipCheck);
-  ++queryGeneration; // Ignore purchase checks started before leaving the app.
-  // Never show a delayed ad when the user returns from another app.
+  handler.removeCallbacks(retry);
   if(loading&&!adShowing&&!consentShowing)finish();
  }
 
- void skipStartup(){
-  if(!adShowing&&!consentShowing)finish();
+ void beginStartup(Runnable next){
+  if(closed)return;
+  finishStartup=next;
+  loading=true;
+  if(isPremium()||redeemReturn){finish();return;}
+  handler.postDelayed(timeout,STARTUP_TIMEOUT_MS);
+  prepareConsent();
+  maybeShowAd();
  }
+
+ void beginForegroundEntry(){
+  if(closed||!resumed||loading||isPremium()||redeemReturn||!eligibleEntry())return;
+  FrameLayout root=activity.findViewById(android.R.id.content);
+  if(root==null)return;
+  foregroundOverlay=createLoadingView();
+  root.addView(foregroundOverlay,new FrameLayout.LayoutParams(-1,-1));
+  finishStartup=()->{};
+  loading=true;
+  consentRequested=false;consentReady=false;adRequested=false;adDisplayed=false;
+  handler.postDelayed(timeout,STARTUP_TIMEOUT_MS);
+  prepareConsent();
+  maybeShowAd();
+ }
+
+ void skipStartup(){if(!adShowing&&!consentShowing)finish();}
 
  private void finish(){
   handler.removeCallbacks(timeout);
@@ -216,78 +192,52 @@ final class Monetization {
    if(root!=null)root.removeView(foregroundOverlay);
    foregroundOverlay=null;
   }
-  Runnable continuation=finishStartup;finishStartup=null;
-  if(!closed&&continuation!=null)continuation.run();
+  Runnable next=finishStartup;finishStartup=null;
+  if(!closed&&next!=null)next.run();
  }
 
- void close(){
-  closed=true;resumed=false;loading=false;finishStartup=null;
-  if(foregroundOverlay!=null){
-   FrameLayout root=activity.findViewById(android.R.id.content);
-   if(root!=null)root.removeView(foregroundOverlay);
-   foregroundOverlay=null;
-  }
-  handler.removeCallbacks(ownershipRetry);
-  handler.removeCallbacks(backgroundOwnershipCheck);
-  handler.removeCallbacksAndMessages(null);
-  billing.endConnection();
- }
-
- private void requestConsent(boolean duringStartup){
-  if(consentRequested)return;
+ private void prepareConsent(){
+  if(consentRequested||isPremium())return;
   consentRequested=true;
   consent.requestConsentInfoUpdate(activity,new ConsentRequestParameters.Builder().build(),
    ()->onMain(()->{
     if(closed)return;
     refresh.run();
-    if(!duringStartup||!loading)return;
-    if(consent.canRequestAds()){
-     consentReady=true;maybeAd();
-    }else if(resumed&&consent.isConsentFormAvailable()){
-     // Load separately: do not let a late consent form jump in over the main UI.
+    if(!loading||isPremium())return;
+    if(consent.canRequestAds()){consentReady=true;maybeShowAd();}
+    else if(resumed&&consent.isConsentFormAvailable()){
      UserMessagingPlatform.loadConsentForm(activity,form->onMain(()->{
-      if(!loading||!resumed||closed)return;
-      consentShowing=true;handler.removeCallbacks(timeout);
-      form.show(activity,error->onMain(()->{consentShowing=false;refresh.run();finish();}));
+      if(!loading||!resumed||isPremium())return;
+      consentShowing=true;
+      handler.removeCallbacks(timeout);
+      form.show(activity,error->onMain(()->{
+       consentShowing=false;
+       if(consent.canRequestAds()){consentReady=true;maybeShowAd();}
+       else finish();
+      }));
      }),error->onMain(this::finish));
     }else finish();
-   }),error->onMain(()->{
-    if(closed)return;
-    refresh.run();
-    if(duringStartup&&loading)finish(); // fail closed when consent cannot be updated
-   }));
+   }),error->onMain(()->{if(loading)finish();}));
  }
 
- boolean privacyOptionsRequired(){
-  return consent.getPrivacyOptionsRequirementStatus()==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+ private boolean mayShowAd(){
+  return !closed&&loading&&resumed&&!activity.isFinishing()&&!activity.isDestroyed()
+   &&status==Status.FREE&&!redeemReturn&&consentReady&&consent.canRequestAds()
+   &&!adDisplayed;
  }
 
- void showPrivacyOptions(){
-  if(!resumed||!privacyOptionsRequired())return;
-  UserMessagingPlatform.showPrivacyOptionsForm(activity,error->onMain(()->{
-   if(error!=null)toast(text("Privacyopties zijn niet beschikbaar.","Privacy options are unavailable."));
-   refresh.run();
-  }));
- }
-
- private boolean mayShow(){
-  return !closed&&!awaitingRedeem&&!redeemNotConfirmed&&!activity.isFinishing()&&!activity.isDestroyed()&&
-   ColdStartAdPolicy.mayShow(loading,resumed,consentReady&&consent.canRequestAds(),
-    ownershipKnown,premium,pendingPurchase,displayed);
- }
-
- private void maybeAd(){
-  if(!loading||closed)return;
-  if(ownershipKnown&&(premium||pendingPurchase)){finish();return;}
-  if(adRequested||!mayShow())return;
+ private void maybeShowAd(){
+  if(!loading||isPremium())return;
+  if(!mayShowAd()||adRequested)return;
   adRequested=true;
-  new Thread(()->MobileAds.initialize(activity.getApplicationContext(),status->onMain(()->{
-   if(!mayShow())return;
+  new Thread(()->MobileAds.initialize(activity.getApplicationContext(),ignored->onMain(()->{
+   if(!mayShowAd())return;
    AppOpenAd.load(activity,TEST_APP_OPEN,new AdRequest.Builder().build(),
     new AppOpenAd.AppOpenAdLoadCallback(){
-     @Override public void onAdLoaded(AppOpenAd ad){
-      if(!mayShow())return;
-      displayed=true;adShowing=true;handler.removeCallbacks(timeout);
+     @Override public void onAdLoaded(AppOpenAd ad){onMain(()->{
+      if(!mayShowAd())return;
+      adDisplayed=true;adShowing=true;
+      handler.removeCallbacks(timeout);
       ad.setFullScreenContentCallback(new FullScreenContentCallback(){
        @Override public void onAdShowedFullScreenContent(){
         prefs.edit().putLong("lastAdShownAt",System.currentTimeMillis()).apply();
@@ -296,97 +246,134 @@ final class Monetization {
        @Override public void onAdFailedToShowFullScreenContent(AdError error){onMain(()->{adShowing=false;finish();});}
       });
       try{ad.show(activity);}catch(RuntimeException error){adShowing=false;finish();}
-     }
+     });}
      @Override public void onAdFailedToLoad(LoadAdError error){onMain(Monetization.this::finish);}
     });
   })),"cth-test-ads").start();
  }
 
- private void connect(){
-  if(closed)return;
-  // A separately installed preview cannot own the production Play product.
-  // Only this isolated debug package may exercise demo ads without Billing.
-  if(BuildConfig.ISOLATED_PREVIEW){ownershipKnown=true;pendingPurchase=false;maybeAd();return;}
-  if(billing.isReady()){queryOwnership();queryProduct();return;}
+ private void connectAndCheck(){
+  if(closed||BuildConfig.ISOLATED_PREVIEW)return;
+  if(billing.isReady()){queryPurchases();queryProduct();return;}
   if(connecting)return;
   connecting=true;
   billing.startConnection(new BillingClientStateListener(){
    @Override public void onBillingSetupFinished(BillingResult result){onMain(()->{
     connecting=false;
     if(closed)return;
-    if(ok(result)){queryOwnership();queryProduct();}
-    else{billingDiagnosis="Play-verbinding: fout "+result.getResponseCode();refresh.run();if(restoreRequested){restoreRequested=false;toast(text("Google Play niet beschikbaar.","Google Play unavailable."));}if(loading)finish();}
+    if(ok(result)){queryPurchases();queryProduct();}
+    else{
+     billingDiagnosis="Play verbinding: "+result.getResponseCode();
+     Log.w(TAG,billingDiagnosis);
+     refresh.run();
+     if(loading)finish();
+    }
    });}
-   @Override public void onBillingServiceDisconnected(){onMain(()->{connecting=false;billingDiagnosis="Google Play-verbinding onderbroken";refresh.run();});}
+   @Override public void onBillingServiceDisconnected(){onMain(()->{
+    connecting=false;
+    billingDiagnosis="Play verbinding verbroken";
+   });}
   });
  }
 
- private void queryOwnership(){
-  int generation=++queryGeneration;
+ private void queryPurchases(){
+  if(closed||!billing.isReady())return;
+  if(queryInFlight){queryAgain=true;return;}
+  queryInFlight=true;
+  final int generation=++queryGeneration;
   billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder()
-   .setProductType(BillingClient.ProductType.INAPP).build(),(result,purchases)->onMain(()->{
+   .setProductType(BillingClient.ProductType.INAPP).build(),
+   (result,purchases)->onMain(()->{
     if(closed||generation!=queryGeneration)return;
-    if(!ok(result)){
-     billingDiagnosis="Aankoopcontrole: fout "+result.getResponseCode();
-     if(awaitingRedeem&&resumed&&ownershipRetries<REDEMPTION_OWNERSHIP_RETRIES){
-      ownershipRetries++;
-      handler.removeCallbacks(ownershipRetry);
-      handler.postDelayed(ownershipRetry,2500L);
-      return;
+    queryInFlight=false;
+    if(ok(result)){
+     boolean owned=false,pending=false;
+     int matches=0;
+     for(Purchase purchase:purchases){
+      if(!purchase.getProducts().contains(PRODUCT))continue;
+      matches++;
+      if(purchase.getPurchaseState()==Purchase.PurchaseState.PURCHASED){
+       owned=true;
+       acknowledge(purchase);
+      }else if(purchase.getPurchaseState()==Purchase.PurchaseState.PENDING)pending=true;
      }
-     if(awaitingRedeem){
-      awaitingRedeem=false;
-      redeemNotConfirmed=true;
+     billingDiagnosis="Play OK / aankopen "+purchases.size()+" / remove_ads "+matches+
+      (owned?" / gekocht":pending?" / in behandeling":" / niet gevonden");
+     Log.i(TAG,billingDiagnosis);
+     if(owned){
+      redeemReturn=false;
+      retriesLeft=0;
+      handler.removeCallbacks(retry);
       prefs.edit().remove("awaitingRedeem").apply();
-      // A network error cannot prove a user is not Premium.
-      refresh.run();
+      updateStatus(Status.PREMIUM);
+     }else{
+      // Only a successful Play response can invalidate cached ownership.
+      updateStatus(pending?Status.CHECKING:Status.FREE);
+      if(redeemReturn&&retriesLeft>0){
+       scheduleRedeemRetry();
+      }else if(redeemReturn){
+       redeemReturn=false;
+       prefs.edit().remove("awaitingRedeem").apply();
+      }
      }
-     if(restoreRequested){restoreRequested=false;toast(text("Herstellen mislukt. Probeer opnieuw.","Restore failed. Try again."));}
-     if(loading)finish();return;
+    }else{
+     billingDiagnosis="Play aankopen fout "+result.getResponseCode();
+     Log.w(TAG,billingDiagnosis);
+     // No network / temporary failure is not proof of no entitlement.
+     if(redeemReturn&&retriesLeft>0)scheduleRedeemRetry();
     }
-    boolean owned=false,pending=false;
-    int matchCount=0;
-    for(Purchase purchase:purchases){
-     if(!purchase.getProducts().contains(PRODUCT))continue;
-     matchCount++;
-     if(purchase.getPurchaseState()==Purchase.PurchaseState.PURCHASED){owned=true;acknowledge(purchase);}
-     else if(purchase.getPurchaseState()==Purchase.PurchaseState.PENDING)pending=true;
+    refresh.run();
+    if(queryAgain){queryAgain=false;queryPurchases();}
+    else if(loading){
+     if(isPremium())finish();
+     else maybeShowAd();
     }
-    billingDiagnosis="Play: OK · INAPP "+purchases.size()+" · remove_ads "+matchCount+
-     (owned?" (gekocht)":pending?" (in behandeling)":" (niet gevonden)");
-    // A newly redeemed Google Play code may appear a few seconds later.
-    // Retry briefly before making purchase buttons available.
-    int maxRetries=awaitingRedeem?REDEMPTION_OWNERSHIP_RETRIES:NORMAL_OWNERSHIP_RETRIES;
-    if(!owned&&!pending&&resumed&&ownershipRetries<maxRetries){
-     ownershipRetries++;
-     handler.removeCallbacks(ownershipRetry);
-     handler.postDelayed(ownershipRetry,awaitingRedeem?2500L:
-      ownershipRetries==1?1500L:3000L);
-     return;
-    }
-    handler.removeCallbacks(ownershipRetry);
-    if(owned){
-     awaitingRedeem=false;
-     redeemNotConfirmed=false;
-     prefs.edit().remove("awaitingRedeem").apply();
-    }else if(awaitingRedeem){
-     // No entitlement after bounded retries. Do not silently claim Premium:
-     // it may have been redeemed in a different Google Play account.
-     awaitingRedeem=false;
-     redeemNotConfirmed=true;
-     prefs.edit().remove("awaitingRedeem").apply();
-    }
-    ownershipKnown=true;pendingPurchase=pending;setPremium(owned);
-    // A confirmed Play entitlement wins over an in-flight ad request.
-    if(owned&&loading&&!adShowing)finish();
-    if(restoreRequested){
-     restoreRequested=false;
-     toast(owned?text("Aankoop hersteld.","Purchase restored."):
-      pending?text("Betaling is nog in behandeling.","Payment is pending."):
-      text("Geen aankoop gevonden op dit Google Play-account.","No purchase found on this Google Play account."));
-    }
-    refresh.run();maybeAd();
    }));
+ }
+
+ private void scheduleRedeemRetry(){
+  if(retriesLeft<=0||!resumed||closed)return;
+  int index=REDEEM_RETRY_MS.length-retriesLeft;
+  long delay=REDEEM_RETRY_MS[Math.min(index,REDEEM_RETRY_MS.length-1)];
+  retriesLeft--;
+  handler.removeCallbacks(retry);
+  handler.postDelayed(retry,delay);
+ }
+
+ private void retryPurchaseCheck(){if(resumed&&!closed)connectAndCheck();}
+
+ private void updateStatus(Status next){
+  if(status==next)return;
+  status=next;
+  boolean premium=next==Status.PREMIUM;
+  // Preserve the key used in all earlier releases (migration for existing buyers).
+  if(next!=Status.CHECKING)prefs.edit().putBoolean("adFree",premium).apply();
+  if(premium){
+   adRequested=false;
+   if(loading&&!adShowing)finish();
+  }
+  refresh.run();
+ }
+
+ private void purchasesUpdated(BillingResult result,List<Purchase> purchases){
+  if(closed)return;
+  if(ok(result)&&purchases!=null){
+   for(Purchase purchase:purchases){
+    if(!purchase.getProducts().contains(PRODUCT))continue;
+    if(purchase.getPurchaseState()==Purchase.PurchaseState.PURCHASED){
+     acknowledge(purchase);
+     updateStatus(Status.PREMIUM);
+     redeemReturn=false;retriesLeft=0;
+     handler.removeCallbacks(retry);
+     prefs.edit().remove("awaitingRedeem").apply();
+    }
+   }
+   queryPurchases();
+  }else if(result.getResponseCode()==BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED){
+   queryPurchases();
+  }else if(result.getResponseCode()!=BillingClient.BillingResponseCode.USER_CANCELED){
+   toast(text("Aankoop niet afgerond.","Purchase not completed."));
+  }
  }
 
  private void queryProduct(){
@@ -400,7 +387,6 @@ final class Monetization {
    if(ok(result)){
     for(ProductDetails detail:details.getProductDetailsList()){
      if(!PRODUCT.equals(detail.getProductId()))continue;
-     // Configure exactly one permanent "buy" offer in Play Console.
      ProductDetails.OneTimePurchaseOfferDetails candidate=detail.getOneTimePurchaseOfferDetails();
      if(candidate!=null){product=detail;offer=candidate;break;}
     }
@@ -410,117 +396,86 @@ final class Monetization {
  }
 
  String statusText(){
-  if(BuildConfig.ISOLATED_PREVIEW)return text("Preview · €2,99 gepland · geen betaling","Preview · €2.99 planned · no payment");
-  if(premium)return text("Actief · geen advertenties","Active · no ads");
-  if(pendingPurchase)return text("Betaling in behandeling","Payment pending");
-  if(!BuildConfig.MONETIZATION_TEST_PURCHASES)
-   return text("Testmodus · aankopen nog uitgeschakeld","Test mode · purchases not enabled");
-  if(offer==null)return text("Nog niet beschikbaar via Google Play","Not yet available from Google Play");
+  if(isPremium())return text("Premium actief","Premium active");
+  if(status==Status.CHECKING)return text("Google Play controleert je aankoop…","Checking purchase with Google Play…");
+  if(offer==null)return text("Google Play is nog niet beschikbaar","Google Play not ready");
   return text("Eenmalig · geen abonnement · ","One-time · no subscription · ")+offer.getFormattedPrice();
  }
 
  void purchase(){
-  if(premium){toast(text("Je hebt de advertentievrije versie al.","You already own the ad-free version."));return;}
-  if(pendingPurchase){toast(text("Betaling is nog in behandeling.","Payment is pending."));return;}
-  if(!BuildConfig.MONETIZATION_TEST_PURCHASES){
-   toast(text("Aankopen zijn uitgeschakeld in deze testbuild.","Purchases are disabled in this test build."));return;
+  if(isPremium())return;
+  if(status!=Status.FREE||!billing.isReady()||offer==null||product==null){
+   toast(text("Google Play controleert je aankoop. Probeer opnieuw.","Checking Google Play. Try again."));
+   connectAndCheck();return;
   }
-  if(!resumed||!billing.isReady()||product==null||offer==null||!ownershipKnown){
-   toast(text("Product nog niet beschikbaar. Probeer opnieuw.","Product unavailable. Try again."));connect();return;
-  }
-  BillingFlowParams.ProductDetailsParams.Builder line=BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(product);
-  String token=offer.getOfferToken();
-  if(token!=null&&!token.isEmpty())line.setOfferToken(token);
+  BillingFlowParams.ProductDetailsParams.Builder line=BillingFlowParams.ProductDetailsParams.newBuilder()
+   .setProductDetails(product);
+  if(offer.getOfferToken()!=null&&!offer.getOfferToken().isEmpty())
+   line.setOfferToken(offer.getOfferToken());
   BillingResult result=billing.launchBillingFlow(activity,BillingFlowParams.newBuilder()
    .setProductDetailsParamsList(Collections.singletonList(line.build())).build());
-  if(result.getResponseCode()==BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED)restore();
+  if(result.getResponseCode()==BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED)queryPurchases();
   else if(!ok(result))toast(text("Aankoop kon niet worden gestart.","Could not start purchase."));
  }
 
  void redeemCode(){
-  if(BuildConfig.ISOLATED_PREVIEW){toast(text("Codes verzilveren kan alleen in de Play-versie.","Code redemption is only available in the Play version."));return;}
+  if(isPremium())return;
   try{
    Intent intent=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://play.google.com/redeem"));
    activity.startActivity(intent);
-   // Persist across Activity/process recreation while the browser is in front.
-   awaitingRedeem=true;
-   redeemNotConfirmed=false;
-   ownershipKnown=false;
+   redeemReturn=true;
    prefs.edit().putBoolean("awaitingRedeem",true).apply();
-   refresh.run();
-  }catch(RuntimeException error){toast(text("Kan Google Play niet openen.","Could not open Google Play."));}
- }
-
- void checkRedeemedCode(){
-  if(BuildConfig.ISOLATED_PREVIEW)return;
-  // This requests a fresh Play Billing entitlement check. A tap never grants
-  // Premium locally: only a PURCHASED remove_ads product does.
-  awaitingRedeem=true;
-  redeemNotConfirmed=false;
-  ownershipKnown=false;
-  ownershipRetries=0;
-  handler.removeCallbacks(ownershipRetry);
-  prefs.edit().putBoolean("awaitingRedeem",true).apply();
-  refresh.run();
-  if(billing.isReady())queryOwnership();else connect();
- }
-
- void restore(){
-  if(BuildConfig.ISOLATED_PREVIEW){toast(text("Aankopen herstellen wordt getest via Google Play, niet in deze preview.","Purchase restoration is tested through Google Play, not this preview."));return;}
-  restoreRequested=true;
-  if(billing.isReady())queryOwnership();else connect();
- }
-
- private void purchasesUpdated(BillingResult result,List<Purchase> purchases){
-  if(closed)return;
-  if(ok(result)&&purchases!=null){
-   // Test-only client entitlement. Production requires backend purchase verification.
-   ++queryGeneration;
-   for(Purchase purchase:purchases){
-    if(!purchase.getProducts().contains(PRODUCT))continue;
-    if(purchase.getPurchaseState()==Purchase.PurchaseState.PURCHASED){
-     setPremium(true);pendingPurchase=false;acknowledge(purchase);
-    }else if(purchase.getPurchaseState()==Purchase.PurchaseState.PENDING)pendingPurchase=true;
-   }
-   refresh.run();queryOwnership();
-  }else if(result.getResponseCode()==BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED)restore();
-  else if(result.getResponseCode()!=BillingClient.BillingResponseCode.USER_CANCELED)
-   toast(text("Aankoop niet afgerond.","Purchase not completed."));
- }
-
- boolean isPremium(){return premium;}
-
- boolean premiumStatusPending(){return (!ownershipKnown||awaitingRedeem)&&!premium;}
- boolean redemptionNotConfirmed(){return redeemNotConfirmed&&!premium;}
- String billingDiagnosis(){return billingDiagnosis;}
-
- private void setPremium(boolean value){
-  if(premium==value)return;
-  premium=value;prefs.edit().putBoolean("adFree",value).apply();
-  if(value){
-   backgroundOwnershipChecks=0;
-   handler.removeCallbacks(backgroundOwnershipCheck);
-   adRequested=false;
-   ownershipKnown=true;
-   awaitingRedeem=false;
-   redeemNotConfirmed=false;
-   prefs.edit().remove("awaitingRedeem").apply();
-   handler.removeCallbacks(ownershipRetry);
-   // Once Play confirms Premium, dismiss any pending ad-loading screen
-   // immediately. Subsequent launches skip the ad gate via the saved flag.
-   if(loading&&!adShowing)finish();
+  }catch(RuntimeException error){
+   toast(text("Kan Google Play niet openen.","Could not open Google Play."));
   }
  }
 
- private void acknowledge(Purchase purchase){
-  String token=purchase.getPurchaseToken();
-  if(purchase.isAcknowledged()||!acknowledging.add(token))return;
-  billing.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(token).build(),
-   result->onMain(()->acknowledging.remove(token)));
+ // Compatibility with old settings actions. Does not grant Premium locally.
+ void checkRedeemedCode(){connectAndCheck();}
+ void restore(){connectAndCheck();}
+
+ boolean privacyOptionsRequired(){
+  return !isPremium()&&consent.getPrivacyOptionsRequirementStatus()
+   ==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+ }
+ void showPrivacyOptions(){
+  if(!resumed||!privacyOptionsRequired())return;
+  UserMessagingPlatform.showPrivacyOptionsForm(activity,error->onMain(()->{
+   if(error!=null)toast(text("Privacyopties niet beschikbaar.","Privacy options unavailable."));
+   refresh.run();
+  }));
  }
 
- private static boolean ok(BillingResult result){return result.getResponseCode()==BillingClient.BillingResponseCode.OK;}
- private void onMain(Runnable action){if(Looper.myLooper()==Looper.getMainLooper()){if(!closed)action.run();}else handler.post(()->{if(!closed)action.run();});}
+ private void acknowledge(Purchase purchase){
+  if(purchase.isAcknowledged()||!acknowledging.add(purchase.getPurchaseToken()))return;
+  String token=purchase.getPurchaseToken();
+  billing.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(token).build(),
+   result->onMain(()->{
+    acknowledging.remove(token);
+    if(!ok(result))Log.w(TAG,"Purchase acknowledgement returned "+result.getResponseCode());
+   }));
+ }
+
+ void close(){
+  closed=true;resumed=false;
+  handler.removeCallbacksAndMessages(null);
+  finishStartup=null;
+  if(foregroundOverlay!=null){
+   FrameLayout root=activity.findViewById(android.R.id.content);
+   if(root!=null)root.removeView(foregroundOverlay);
+  }
+  billing.endConnection();
+ }
+
+ private static boolean ok(BillingResult result){
+  return result.getResponseCode()==BillingClient.BillingResponseCode.OK;
+ }
+ private void onMain(Runnable runnable){
+  if(Looper.myLooper()==Looper.getMainLooper()){if(!closed)runnable.run();}
+  else handler.post(()->{if(!closed)runnable.run();});
+ }
  private String text(String nl,String en){return I18n.english(activity)?en:nl;}
- private void toast(String text){if(resumed&&!closed)Toast.makeText(activity,text,Toast.LENGTH_SHORT).show();}
+ private void toast(String message){
+  if(resumed&&!closed)Toast.makeText(activity,message,Toast.LENGTH_SHORT).show();
+ }
 }
