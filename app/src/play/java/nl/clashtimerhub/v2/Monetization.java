@@ -45,18 +45,18 @@ import java.util.Set;
  * One Play-managed non-consumable entitlement: remove_ads.
  *
  * Only a PURCHASED item returned by Google Play grants Premium.
- * The previously confirmed entitlement is cached for instant startup after
- * an update. A successful fresh query reconciles that cache (including
- * refunds); failed/offline queries never invalidate it.
- *
- * Play Store promo-code redemption is an out-of-app purchase. Query on every
- * foreground entry, not only after this app launched the redemption screen.
+ * A previously confirmed Premium entitlement is cached for instant
+ * startup. Premium accounts only reconcile silently after an app update,
+ * periodically, or after a new purchase; never at every app start.
+ * Play Store promo codes can be redeemed outside the app; non-Premium
+ * accounts query Play on foreground entry to discover those purchases.
  */
 final class Monetization {
  private static final String TAG="ClashPremium";
  private static final String PRODUCT="remove_ads";
  private static final String TEST_APP_OPEN="ca-app-pub-3940256099942544/9257395921";
  private static final long STARTUP_TIMEOUT_MS=6500L;
+ private static final long PREMIUM_RECHECK_MS=7L*24L*60L*60L*1000L;
  private static final long[] REDEEM_RETRY_MS={2000L,5000L,10000L,20000L};
  private enum Status { CHECKING, FREE, PREMIUM }
 
@@ -144,9 +144,15 @@ final class Monetization {
 
  void onResume(){
   resumed=true;
-  // Every entry reconciles Play purchases, including codes redeemed before
-  // installing this release. No restore button is ever required.
-  if(!isPremium())status=Status.CHECKING;
+  // Premium is instant, using previously confirmed local entitlement.
+  // Never connect to Billing on every Premium app start.
+  if(isPremium()){
+   if(premiumRecheckDue())connectAndCheck(); // silent, never gates the UI or ads
+   return;
+  }
+  // Free/unknown accounts still check every entry, including previously
+  // redeemed promo codes from older versions and other Play surfaces.
+  status=Status.CHECKING;
   refresh.run();
   if(redeemReturn){retryIndex=0;retriesLeft=REDEEM_RETRY_MS.length;}
   connectAndCheck();
@@ -252,6 +258,14 @@ final class Monetization {
   })),"cth-test-ads").start();
  }
 
+ private boolean premiumRecheckDue(){
+  long now=System.currentTimeMillis();
+  long checked=prefs.getLong("premiumLastCheckedAt",0L);
+  int checkedVersion=prefs.getInt("premiumLastCheckedVersion",-1);
+  return checkedVersion!=BuildConfig.VERSION_CODE||checked<=0
+   ||now<checked||now-checked>=PREMIUM_RECHECK_MS;
+ }
+
  private void connectAndCheck(){
   if(closed||BuildConfig.ISOLATED_PREVIEW)return;
   if(billing.isReady()){queryPurchases();queryProduct();return;}
@@ -289,6 +303,11 @@ final class Monetization {
     if(closed||generation!=queryGeneration)return;
     queryInFlight=false;
     if(ok(result)){
+     // Successful Play response counts as an entitlement reconciliation.
+     // Retry only after an update or a week for Premium users.
+     if(isPremium())prefs.edit()
+      .putLong("premiumLastCheckedAt",System.currentTimeMillis())
+      .putInt("premiumLastCheckedVersion",BuildConfig.VERSION_CODE).apply();
      boolean owned=false,pending=false;
      int matches=0;
      for(Purchase purchase:purchases){
@@ -303,6 +322,9 @@ final class Monetization {
       (owned?" / gekocht":pending?" / in behandeling":" / niet gevonden");
      Log.i(TAG,billingDiagnosis);
      if(owned){
+      prefs.edit()
+       .putLong("premiumLastCheckedAt",System.currentTimeMillis())
+       .putInt("premiumLastCheckedVersion",BuildConfig.VERSION_CODE).apply();
       redeemReturn=false;
       retriesLeft=0;
       handler.removeCallbacks(retry);
@@ -359,7 +381,10 @@ final class Monetization {
   // Preserve the key used in all earlier releases (migration for existing buyers).
   // Only write a confirmed Premium grant; do not erase older valid grants
   // merely because one Play query returned an empty set.
-  if(premium)prefs.edit().putBoolean("adFree",true).apply();
+  if(premium)prefs.edit()
+   .putBoolean("adFree",true)
+   .putLong("premiumLastCheckedAt",System.currentTimeMillis())
+   .putInt("premiumLastCheckedVersion",BuildConfig.VERSION_CODE).apply();
   if(premium){
    adRequested=false;
    if(loading&&!adShowing)finish();
