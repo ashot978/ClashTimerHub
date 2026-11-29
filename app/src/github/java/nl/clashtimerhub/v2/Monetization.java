@@ -22,6 +22,7 @@ final class Monetization {
  void purchase(){}
  void restore(){}
  void redeemCode(){}
+ void checkRedeemedCode(){}
  boolean privacyOptionsRequired(){return false;}
  void showPrivacyOptions(){}
 }
