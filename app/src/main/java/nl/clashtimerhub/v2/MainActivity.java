@@ -505,6 +505,14 @@ public final class MainActivity extends Activity {
     status.setPadding(dp(12),dp(12),dp(8),dp(14));
     premium.addView(status);
    }else{
+    if(monetization.redemptionNotConfirmed()){
+     TextView note=label(en?
+       "Google Play has not confirmed Premium yet. Check that the code was redeemed with the same Google Play account used to install the app.":
+       "Google Play heeft Premium nog niet bevestigd. Controleer of je de code hebt verzilverd met hetzelfde Google Play-account als waarmee je de app hebt geïnstalleerd.",12);
+     note.setTextColor(0xffffd783);
+     note.setPadding(dp(12),dp(10),dp(12),dp(10));
+     premium.addView(note);
+    }
     settingsItem(premium,"★",en?"Remove ads permanently":"Verwijder advertenties permanent",
      monetization.statusText(),monetization::purchase);
     settingsItem(premium,"🎟",en?"Redeem Premium code":"Premiumcode invoeren",
