@@ -461,10 +461,29 @@ public final class MainActivity extends Activity {
     confirmed.setMinimumHeight(dp(74));
     confirmed.setPadding(dp(13),dp(10),dp(10),dp(10));
     confirmed.setBackground(shape(0xff203d34,10));
-    TextView check=label("✓",23);
-    check.setTextColor(0xffc7ffe1);
-    check.setGravity(android.view.Gravity.CENTER);
-    check.setBackground(shape(0xff218452,50));
+    // Draw the badge directly instead of using a font glyph, which can
+    // look like a slash or render off-center on some Android devices.
+    android.view.View check=new android.view.View(this){
+     private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+     @Override protected void onDraw(android.graphics.Canvas canvas){
+      super.onDraw(canvas);
+      float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.48f;
+      paint.setStyle(android.graphics.Paint.Style.FILL);
+      paint.setColor(0xff218452);
+      canvas.drawCircle(cx,cy,r,paint);
+      android.graphics.Path tick=new android.graphics.Path();
+      tick.moveTo(cx-r*.46f,cy+r*.01f);
+      tick.lineTo(cx-r*.12f,cy+r*.34f);
+      tick.lineTo(cx+r*.49f,cy-r*.38f);
+      paint.setStyle(android.graphics.Paint.Style.STROKE);
+      paint.setStrokeWidth(r*.16f);
+      paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+      paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+      paint.setColor(0xffffffff);
+      canvas.drawPath(tick,paint);
+     }
+    };
+    check.setContentDescription(en?"Premium active":"Premium actief");
     LinearLayout.LayoutParams checkLayout=new LinearLayout.LayoutParams(dp(42),dp(42));
     checkLayout.setMargins(0,0,dp(12),0);
     confirmed.addView(check,checkLayout);
