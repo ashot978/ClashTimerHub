@@ -488,7 +488,7 @@ public final class MainActivity extends Activity {
     checkLayout.setMargins(0,0,dp(12),0);
     confirmed.addView(check,checkLayout);
     LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);
-    TextView name=label(en?"Premium user ✓":"Premium gebruiker ✓",16);
+    TextView name=label(en?"Premium user":"Premium gebruiker",16);
     name.setTypeface(null,android.graphics.Typeface.BOLD);
     name.setTextColor(0xffb5f7ce);
     copy.addView(name);
