@@ -48,7 +48,7 @@ jobs:
           PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          gradle --no-daemon -PplayVersionCode=1582 -PenableMonetizationTestPurchases=true :app:testPlayDebugUnitTest :app:bundlePlayRelease
+          gradle --no-daemon -PplayVersionCode=1583 -PenableMonetizationTestPurchases=true :app:testPlayDebugUnitTest :app:bundlePlayRelease
           bundle=app/build/outputs/bundle/playRelease/app-play-release.aab
           if [[ ! -s "$bundle" ]]; then
             echo "::error::Gradle returned success, but the signed AAB is missing: $bundle"
@@ -70,11 +70,11 @@ jobs:
           fi
           echo "AAB signer summary (compare to Play Console's upload key certificate):"
           grep -E "SHA256:|Owner:" "$RUNNER_TEMP/play-cert.txt" || true
-          cp "$bundle" ClashTimerHub-Play-1582-monetization-test.aab
+          cp "$bundle" ClashTimerHub-Play-1583-monetization-test.aab
           rm -f "$PLAY_UPLOAD_KEYSTORE_PATH"
       - uses: actions/upload-artifact@v4
         with:
-          name: ClashTimerHub-Play-1582-monetization-test-AAB
-          path: ClashTimerHub-Play-1582-monetization-test.aab
+          name: ClashTimerHub-Play-1583-monetization-test-AAB
+          path: ClashTimerHub-Play-1583-monetization-test.aab
           if-no-files-found: error
           retention-days: 30
