@@ -452,7 +452,7 @@ public final class MainActivity extends Activity {
   }
   if(monetization.enabled()){
    boolean en=I18n.english(this);
-   LinearLayout premium=settingsSection(left,en?"★  AD-FREE":"★  ADVERTENTIEVRIJ","");
+   LinearLayout premium=settingsSection(left,en?"★  ACCOUNT":"★  ACCOUNT","");
    if(monetization.isPremium()){
     // Informational status only: no purchase / redeem action for Premium accounts.
     LinearLayout confirmed=new LinearLayout(this);
@@ -488,42 +488,30 @@ public final class MainActivity extends Activity {
     checkLayout.setMargins(0,0,dp(12),0);
     confirmed.addView(check,checkLayout);
     LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);
-    TextView name=label(en?"Premium Active":"Premium actief",16);
+    TextView name=label(en?"Premium user ✓":"Premium gebruiker ✓",16);
     name.setTypeface(null,android.graphics.Typeface.BOLD);
     name.setTextColor(0xffb5f7ce);
     copy.addView(name);
-    TextView info=label(en?"Ad-free enabled · Permanent access · Google Play":
-      "Advertentievrij · Permanente toegang · Google Play",11);
+    TextView info=label(en?"Instant startup · No ads · Google Play":
+      "Direct starten · Geen advertenties · Google Play",11);
     info.setTextColor(0xffd0e7dc);
     info.setMaxLines(2);
     copy.addView(info);
     confirmed.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
     premium.addView(confirmed,new LinearLayout.LayoutParams(-1,-2));
    }else if(monetization.premiumStatusPending()){
-    TextView status=label(en?"Checking Premium with Google Play…":
-      "Premium wordt gecontroleerd via Google Play…",13);
+    TextView status=label(en?"Checking Google Play…":"Google Play wordt gecontroleerd…",13);
     status.setPadding(dp(12),dp(12),dp(8),dp(14));
     premium.addView(status);
    }else{
-    if(monetization.redemptionNotConfirmed()){
-     TextView note=label(en?
-       "Google Play has not confirmed Premium. The purchase check results below can help identify the cause.":
-       "Google Play heeft Premium nog niet bevestigd. De aankoopcontrole hieronder helpt de oorzaak te vinden.",12);
-     note.setTextColor(0xffffd783);
-     note.setPadding(dp(12),dp(10),dp(12),dp(10));
-     premium.addView(note);
-    }
-    settingsItem(premium,"★",en?"Remove ads permanently":"Verwijder advertenties permanent",
+    TextView free=label(en?"Free user":"Gratis gebruiker",16);
+    free.setTypeface(null,android.graphics.Typeface.BOLD);
+    free.setPadding(dp(13),dp(8),dp(8),dp(8));
+    premium.addView(free);
+    settingsItem(premium,"★",en?"Get Premium (remove ads)":"Premium kopen (geen advertenties)",
      monetization.statusText(),monetization::purchase);
-    settingsItem(premium,"🎟",en?"Redeem Premium code":"Premiumcode invoeren",
-     en?"Enter your code securely in Google Play":"Voer je code veilig in via Google Play",monetization::redeemCode);
-    settingsItem(premium,"✓",en?"Already redeemed a code?":"Code al verzilverd?",
-     en?"Check your Premium access with Google Play":"Controleer je Premiumrecht via Google Play",
-     monetization::checkRedeemedCode);
-    TextView diagnosis=label("Google Play Billing: "+monetization.billingDiagnosis(),11);
-    diagnosis.setTextColor(0xffc7beda);
-    diagnosis.setPadding(dp(13),dp(8),dp(9),dp(10));
-    premium.addView(diagnosis);
+    settingsItem(premium,"🎟",en?"Redeem code":"Code verzilveren",
+     en?"Redeem a Premium code in Google Play":"Verzilver een Premiumcode via Google Play",monetization::redeemCode);
    }
    // Play purchases and redeemed codes are restored automatically on resume.
    if(monetization.privacyOptionsRequired())
