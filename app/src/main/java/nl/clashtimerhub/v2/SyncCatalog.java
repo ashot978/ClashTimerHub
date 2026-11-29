@@ -29,17 +29,12 @@ final class SyncCatalog {
   return found==null?new JSONObject():found;
  }
  static String name(Context ctx,String section,long id){
-  return entry(ctx,section,id).optString("n","ID "+id);
- }
- static String oreText(JSONObject equip,int level,boolean total){
-  JSONArray values=equip.optJSONArray("ore");int max=equip.optInt("max",0);
-  if(values==null||level<1||level>=max||max>60)return "";
-  int last=total?Math.min(max-1,values.length()):Math.min(level,values.length());
-  long[] result=new long[3];
-  for(int i=level-1;i<last;i++){
-   JSONArray next=values.optJSONArray(i);
-   if(next==null)continue;
-   for(int j=0;j<3;j++)result[j]+=Math.max(0,next.optLong(j));
+   return cleanDisplayName(entry(ctx,section,id).optString("n","ID "+id));
+  }
+  /** Repair literal \q markers in game metadata without altering stored IDs. */
+  static String cleanDisplayName(String source){
+   if(source==null)return "";
+   return source.replace("\\\\q","").replace("\\q","").trim();
   }
   return result[0]+" Shiny · "+result[1]+" Glowy · "+result[2]+" Starry";
  }

@@ -468,7 +468,9 @@ final class I18n {
   p.put("Geen wijzigingen met vorige sync","No changes since last sync");
   p.put("De scanner kan het upgrade-menu niet herkennen","The scanner cannot recognize the upgrade menu");
   // Translate previously mixed-language settings and UI feedback.
-  p.put("Zwevende Sync-knop","Floating Sync button");
+  p.put("✓ Klaar · nog synchroniseren","✓ Ready · sync again");
+   p.put("Huisdieren","Pets");
+   p.put("Zwevende Sync-knop","Floating Sync button");
   p.put("All Timers, mini-account, account of Sync","All Timers, mini-account, account or Sync");
   p.put("Kan de APK-download niet controleren: ","Cannot verify APK download: ");
   p.put("De scanner kan het upgrade-menu niet betrouwbaar herkennen. Controleer of het juiste Clash-menu zichtbaar is. Scan alleen verder als dit klopt.","The scanner cannot reliably recognize the upgrade menu. Check that the correct Clash menu is visible. Only continue scanning if it is.");
@@ -487,6 +489,10 @@ final class I18n {
  }
  static String tr(Context context,String value){
   if(value==null||!english(context))return value;
+  return toEnglish(value);
+ }
+ static String toEnglish(String value){
+  if(value==null)return null;
   String result=value;
   for(Map.Entry<String,String> item:ORDERED)result=result.replace(item.getKey(),item.getValue());
   return result;

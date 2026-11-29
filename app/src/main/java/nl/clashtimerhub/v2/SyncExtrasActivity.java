@@ -87,7 +87,7 @@ public final class SyncExtrasActivity extends Activity {
   chipRow.setOrientation(LinearLayout.HORIZONTAL);
   horizontal.addView(chipRow);
   String[] tabs=en?new String[]{"Equipment","Decorations","Obstacles","Skins","Sceneries"}:
-    new String[]{"Uitrusting","Decoraties","Obstakels","Skins","Sceneries"};
+    new String[]{"Uitrusting","Decoraties","Obstakels","Uiterlijken","Landschappen"};
   for(int i=0;i<tabs.length;i++){
    final int idx=i;
    Button chip=new Button(this);
@@ -130,7 +130,7 @@ public final class SyncExtrasActivity extends Activity {
   }
   Collections.sort(items,(one,two)->SyncCatalog.name(this,section,one.optLong("data",-1))
    .compareToIgnoreCase(SyncCatalog.name(this,section,two.optLong("data",-1))));
-  TextView count=label(items.size()+(en?" item types found":" soorten gevonden"),12,SUB);
+  TextView count=label(items.size()+(en?" item types found":" itemsoorten gevonden"),12,SUB);
   attach(panel,count,1,4);
   int show=expanded?items.size():Math.min(30,items.size());
   for(int i=0;i<show;i++)renderItem(panel,section,items.get(i));
@@ -145,21 +145,21 @@ public final class SyncExtrasActivity extends Activity {
  private void renderItem(LinearLayout panel,String section,JSONObject item){
   long id=item.optLong("data",-1);
   JSONObject info=SyncCatalog.entry(this,section,id);
-  String title=info.optString("n","ID "+id);
+  String title=SyncCatalog.name(this,section,id);
   String subtitle;
   if(section.equals("equipment")){
    int level=item.optInt("lvl",0),max=info.optInt("max",0);
    String rarity=info.optString("r","");
    if(rarity.equalsIgnoreCase("Common"))rarity=en?"Common":"Gewoon";
    if(rarity.equalsIgnoreCase("Epic"))rarity=en?"Epic":"Episch";
-   subtitle=(en?"Level ":"Level ")+level+(max>0?"/"+max:"");
+   subtitle=(en?"Level ":"Niveau ")+level+(max>0?"/"+max:"");
    if(!rarity.isEmpty())subtitle+=" · "+rarity;
    String hero=info.optString("hero","");
    if(!hero.isEmpty())subtitle+=" · "+hero;
    String next=SyncCatalog.oreText(info,level,false);
    String rest=SyncCatalog.oreText(info,level,true);
-   if(!next.isEmpty())subtitle+="\n"+(en?"Next level: ":"Volgend level: ")+next;
-   if(!rest.isEmpty())subtitle+="\n"+(en?"To max (estimate): ":"Tot max (indicatie): ")+rest;
+   if(!next.isEmpty())subtitle+="\n"+(en?"Next level: ":"Volgend niveau: ")+next;
+   if(!rest.isEmpty())subtitle+="\n"+(en?"To max (estimate): ":"Tot maximum (schatting): ")+rest;
   }else{
    subtitle=(en?"Count in export: ":"Aantal in export: ")+item.optInt("cnt",1);
   }

@@ -1045,7 +1045,7 @@ public final class MainActivity extends Activity {
   for(int index=0;index<filters.length;index++){
    if(index%(narrow?2:4)==0){filterRow=new LinearLayout(this);filterRow.setOrientation(0);filterColumn.addView(filterRow,new LinearLayout.LayoutParams(-1,dp(48)));}
    String filter=filters[index];
-   Button b=new Button(this);b.setText(t(filter));b.setTextSize(10);b.setAllCaps(false);
+   Button b=new Button(this);b.setText(t("Pets".equals(filter)?"Huisdieren":filter));b.setTextSize(10);b.setAllCaps(false);
    b.setOnClickListener(v->{timelineFilter=filter;draw();});
    b.setTextColor(filter.equals(timelineFilter)?0xffffd88a:0xffd5c9e2);
    filterRow.addView(b,new LinearLayout.LayoutParams(0,dp(44),1));
