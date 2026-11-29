@@ -424,6 +424,20 @@ final class Monetization {
   }catch(RuntimeException error){toast(text("Kan Google Play niet openen.","Could not open Google Play."));}
  }
 
+ void checkRedeemedCode(){
+  if(BuildConfig.ISOLATED_PREVIEW)return;
+  // This requests a fresh Play Billing entitlement check. A tap never grants
+  // Premium locally: only a PURCHASED remove_ads product does.
+  awaitingRedeem=true;
+  redeemNotConfirmed=false;
+  ownershipKnown=false;
+  ownershipRetries=0;
+  handler.removeCallbacks(ownershipRetry);
+  prefs.edit().putBoolean("awaitingRedeem",true).apply();
+  refresh.run();
+  if(billing.isReady())queryOwnership();else connect();
+ }
+
  void restore(){
   if(BuildConfig.ISOLATED_PREVIEW){toast(text("Aankopen herstellen wordt getest via Google Play, niet in deze preview.","Purchase restoration is tested through Google Play, not this preview."));return;}
   restoreRequested=true;
