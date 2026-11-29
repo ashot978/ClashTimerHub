@@ -9,6 +9,7 @@ final class Monetization {
  boolean enabled(){return false;}
  boolean isPremium(){return false;}
  boolean premiumStatusPending(){return false;}
+ boolean redemptionNotConfirmed(){return false;}
  boolean shouldGateStartup(boolean newInstance,Intent intent){return false;}
  void renderLoading(){}
  void beginStartup(Runnable finish){finish.run();}
