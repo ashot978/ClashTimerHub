@@ -57,6 +57,10 @@ final class Monetization {
  private boolean restoreRequested;
  private View foregroundOverlay;
  private int queryGeneration;
+ private int ownershipRetries;
+ private final Runnable ownershipRetry=()->{
+  if(!closed&&resumed&&!premium&&billing.isReady())queryOwnership();
+ };
  private Runnable finishStartup;
  private ProductDetails product;
  private ProductDetails.OneTimePurchaseOfferDetails offer;
@@ -141,7 +145,11 @@ final class Monetization {
   resumed=true;
   // Always recheck owned INAPP purchases on return from Play and on a new device.
   // Never show an ad using a stale 'not Premium' result from a previous resume.
-  if(!BuildConfig.ISOLATED_PREVIEW)ownershipKnown=false;
+  if(!BuildConfig.ISOLATED_PREVIEW){
+   ownershipKnown=false;
+   ownershipRetries=0;
+   handler.removeCallbacks(ownershipRetry);
+  }
   connect();
   // Non-ad launches may refresh the privacy choices, but never present a surprise form.
   if(launchClaimed&&!loading)requestConsent(false);
@@ -161,6 +169,8 @@ final class Monetization {
 
  void onPause(){
   resumed=false;
+  handler.removeCallbacks(ownershipRetry);
+  ++queryGeneration; // Ignore purchase checks started before leaving the app.
   // Never show a delayed ad when the user returns from another app.
   if(loading&&!adShowing&&!consentShowing)finish();
  }
@@ -188,6 +198,7 @@ final class Monetization {
    if(root!=null)root.removeView(foregroundOverlay);
    foregroundOverlay=null;
   }
+  handler.removeCallbacks(ownershipRetry);
   handler.removeCallbacksAndMessages(null);
   billing.endConnection();
  }
@@ -295,6 +306,15 @@ final class Monetization {
      if(purchase.getPurchaseState()==Purchase.PurchaseState.PURCHASED){owned=true;acknowledge(purchase);}
      else if(purchase.getPurchaseState()==Purchase.PurchaseState.PENDING)pending=true;
     }
+    // A newly redeemed Google Play code may appear a few seconds later.
+    // Retry briefly before making purchase buttons available.
+    if(!owned&&!pending&&resumed&&ownershipRetries<2){
+     ownershipRetries++;
+     handler.removeCallbacks(ownershipRetry);
+     handler.postDelayed(ownershipRetry,ownershipRetries==1?1500L:3000L);
+     return;
+    }
+    handler.removeCallbacks(ownershipRetry);
     ownershipKnown=true;pendingPurchase=pending;setPremium(owned);
     // A confirmed Play entitlement wins over an in-flight ad request.
     if(owned&&loading&&!adShowing)finish();
@@ -394,7 +414,7 @@ final class Monetization {
  private void setPremium(boolean value){
   if(premium==value)return;
   premium=value;prefs.edit().putBoolean("adFree",value).apply();
-  if(value){adRequested=false;}
+  if(value){adRequested=false;ownershipKnown=true;handler.removeCallbacks(ownershipRetry);}
  }
 
  private void acknowledge(Purchase purchase){
