@@ -7,6 +7,8 @@ import android.content.Intent;
 final class Monetization {
  Monetization(Activity activity,Runnable refresh){}
  boolean enabled(){return false;}
+ boolean isPremium(){return false;}
+ boolean premiumStatusPending(){return false;}
  boolean shouldGateStartup(boolean newInstance,Intent intent){return false;}
  void renderLoading(){}
  void beginStartup(Runnable finish){finish.run();}
