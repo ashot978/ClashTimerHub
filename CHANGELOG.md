@@ -1,5 +1,26 @@
 # ClashTimerHub release notes
 
+## Next Play beta – Premium refund checks and translation fixes (29 November 2026)
+
+### NL
+- Premium: ongeveer elke 24 uur stille Google Play-aankoopcontrole, ook via Android WorkManager op de achtergrond.
+- Premium start direct zonder extra advertentie of laadscherm. Verbindingsfouten wijzigen de Premiumstatus niet.
+- Na twee geslaagde controles zonder geldig remove_ads-aankooprecht wordt de lokale Premiumstatus ingetrokken en gaat de app terug naar Free.
+- Timeline: gemengde Nederlandse/Engelse gereedmelding gecorrigeerd en filter Huisdieren correct vertaald.
+- Collecties: categorieën, aantallen en uitrustingslabels beter vertaald, waaronder Uiterlijken en Landschappen.
+- Itemnamen uit de catalogus worden opgeschoond zodat letterlijke \q-tekens niet meer zichtbaar zijn, zonder opgeslagen collectiegegevens te wissen.
+- Regressietests toegevoegd voor vertalingen, catalogusnamen en Premiumverificatie.
+
+### EN
+- Quietly validate Premium purchase ownership about every 24 hours, including deferred background verification with WorkManager.
+- Keep instant Premium startup and no extra ad/loading screens; temporary Play errors never revoke access.
+- Revoke cached Premium only after two successful purchase queries confirm the remove_ads purchase is absent.
+- Fix mixed-language ready/sync Timeline message and translate the Pets filter correctly.
+- Improve Dutch localization for collection categories, item counts and equipment labels.
+- Remove literal \q artifacts in catalog names while preserving synced data.
+- Add regression tests for purchase revocation, localization and catalog labels.
+
+
 ## Dubbelklik subtiel; uniforme upgrade-meldingen — 6 november 2026
 
 ### NL

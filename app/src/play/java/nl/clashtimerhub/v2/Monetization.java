@@ -56,7 +56,7 @@ final class Monetization {
  private static final String PRODUCT="remove_ads";
  private static final String TEST_APP_OPEN="ca-app-pub-3940256099942544/9257395921";
  private static final long STARTUP_TIMEOUT_MS=6500L;
- private static final long PREMIUM_RECHECK_MS=7L*24L*60L*60L*1000L;
+ private static final long PREMIUM_RECHECK_MS=24L*60L*60L*1000L;
  private static final long[] REDEEM_RETRY_MS={2000L,5000L,10000L,20000L};
  private enum Status { CHECKING, FREE, PREMIUM }
 
@@ -70,7 +70,7 @@ final class Monetization {
  private Status status;
  private boolean resumed,closed,connecting,queryInFlight,queryAgain,redeemReturn;
  private boolean startAdEligible,loading,consentRequested,consentReady,consentShowing,adRequested,adShowing,adDisplayed;
- private int queryGeneration,retriesLeft;
+ private int queryGeneration,retriesLeft,missingConfirmations;
  private int retryIndex;
  private Runnable finishStartup;
  private View foregroundOverlay;
@@ -79,6 +79,7 @@ final class Monetization {
  private String billingDiagnosis="Niet gecontroleerd";
  private final Runnable timeout=this::finish;
  private final Runnable retry=this::retryPurchaseCheck;
+ private final Runnable confirmMissing=this::confirmMissingPurchase;
 
  Monetization(Activity activity,Runnable refresh){
   this.activity=activity;
@@ -93,6 +94,7 @@ final class Monetization {
    .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
    .enableAutoServiceReconnection()
    .build();
+  if(!BuildConfig.ISOLATED_PREVIEW)PremiumSyncWorker.schedule(activity.getApplicationContext());
  }
 
  boolean enabled(){return true;}
@@ -144,8 +146,13 @@ final class Monetization {
 
  void onResume(){
   resumed=true;
-  // Premium is instant, using previously confirmed local entitlement.
-  // Never connect to Billing on every Premium app start.
+  // A background verification may have revoked locally cached Premium.
+  // Reflect that status silently; never interrupt an existing screen or show an ad.
+  if(isPremium()&&!prefs.getBoolean("adFree",false)){
+   status=Status.FREE;
+   refresh.run();
+  }
+  // Confirmed Premium always starts instantly. Rechecks never gate startup.
   if(isPremium()){
    if(premiumRecheckDue())connectAndCheck(); // silent, never gates the UI or ads
    return;
@@ -161,6 +168,8 @@ final class Monetization {
  void onPause(){
   resumed=false;
   handler.removeCallbacks(retry);
+  handler.removeCallbacks(confirmMissing);
+  missingConfirmations=0;
   if(loading&&!adShowing&&!consentShowing)finish();
  }
 
@@ -259,11 +268,13 @@ final class Monetization {
  }
 
  private boolean premiumRecheckDue(){
-  long now=System.currentTimeMillis();
-  long checked=prefs.getLong("premiumLastCheckedAt",0L);
-  int checkedVersion=prefs.getInt("premiumLastCheckedVersion",-1);
-  return checkedVersion!=BuildConfig.VERSION_CODE||checked<=0
-   ||now<checked||now-checked>=PREMIUM_RECHECK_MS;
+  return PremiumEntitlementPolicy.isDue(
+   System.currentTimeMillis(),prefs.getLong("premiumLastCheckedAt",0L),
+   prefs.getInt("premiumLastCheckedVersion",-1),BuildConfig.VERSION_CODE,
+   PREMIUM_RECHECK_MS);
+ }
+ private void confirmMissingPurchase(){
+  if(!closed&&resumed&&!queryInFlight&&isPremium())queryPurchases();
  }
 
  private void connectAndCheck(){
@@ -302,12 +313,7 @@ final class Monetization {
    (result,purchases)->onMain(()->{
     if(closed||generation!=queryGeneration)return;
     queryInFlight=false;
-    if(ok(result)){
-     // Successful Play response counts as an entitlement reconciliation.
-     // Retry only after an update or a week for Premium users.
-     if(isPremium())prefs.edit()
-      .putLong("premiumLastCheckedAt",System.currentTimeMillis())
-      .putInt("premiumLastCheckedVersion",BuildConfig.VERSION_CODE).apply();
+    if(ok(result)&&purchases!=null){
      boolean owned=false,pending=false;
      int matches=0;
      for(Purchase purchase:purchases){
@@ -322,6 +328,8 @@ final class Monetization {
       (owned?" / gekocht":pending?" / in behandeling":" / niet gevonden");
      Log.i(TAG,billingDiagnosis);
      if(owned){
+      missingConfirmations=0;
+      handler.removeCallbacks(confirmMissing);
       prefs.edit()
        .putLong("premiumLastCheckedAt",System.currentTimeMillis())
        .putInt("premiumLastCheckedVersion",BuildConfig.VERSION_CODE).apply();
@@ -330,24 +338,44 @@ final class Monetization {
       handler.removeCallbacks(retry);
       prefs.edit().remove("awaitingRedeem").apply();
       updateStatus(Status.PREMIUM);
-     }else{
-      // A confirmed permanent entitlement from an earlier version is
-      // preserved across upgrades. An empty client query is not proof of
-      // a refund or revocation; that requires an authoritative backend.
-      if(!isPremium()){
-       if(redeemReturn&&retriesLeft>0){
-        updateStatus(Status.CHECKING);
-        scheduleRedeemRetry();
+     }else if(isPremium()){
+      // No refund-driven downgrade after a single empty list or a pending item.
+      // Keep instant Premium UI while checking a second successful Play result.
+      if(pending){
+       missingConfirmations=0;
+       handler.removeCallbacks(confirmMissing);
+      }else{
+       missingConfirmations++;
+       if(PremiumEntitlementPolicy.canRevoke(
+         true,missingConfirmations>=1,missingConfirmations>=2)){
+        prefs.edit().putBoolean("adFree",false)
+         .putLong("premiumLastCheckedAt",System.currentTimeMillis())
+         .putInt("premiumLastCheckedVersion",BuildConfig.VERSION_CODE).apply();
+        status=Status.FREE;
+        missingConfirmations=0;
+        handler.removeCallbacks(confirmMissing);
+        // No ad is shown midway through an existing foreground session.
        }else{
-        updateStatus(pending?Status.CHECKING:Status.FREE);
-        if(redeemReturn){
-         redeemReturn=false;
-         prefs.edit().remove("awaitingRedeem").apply();
-        }
+        handler.removeCallbacks(confirmMissing);
+        if(resumed)handler.postDelayed(confirmMissing,2500L);
+       }
+      }
+     }else{
+      missingConfirmations=0;
+      if(redeemReturn&&retriesLeft>0){
+       updateStatus(Status.CHECKING);
+       scheduleRedeemRetry();
+      }else{
+       updateStatus(pending?Status.CHECKING:Status.FREE);
+       if(redeemReturn){
+        redeemReturn=false;
+        prefs.edit().remove("awaitingRedeem").apply();
        }
       }
      }
     }else{
+     missingConfirmations=0;
+     handler.removeCallbacks(confirmMissing);
      billingDiagnosis="Play aankopen fout "+result.getResponseCode();
      Log.w(TAG,billingDiagnosis);
      // No network / temporary failure is not proof of no entitlement.
@@ -378,14 +406,13 @@ final class Monetization {
   if(status==next)return;
   status=next;
   boolean premium=next==Status.PREMIUM;
-  // Preserve the key used in all earlier releases (migration for existing buyers).
-  // Only write a confirmed Premium grant; do not erase older valid grants
-  // merely because one Play query returned an empty set.
-  if(premium)prefs.edit()
-   .putBoolean("adFree",true)
-   .putLong("premiumLastCheckedAt",System.currentTimeMillis())
-   .putInt("premiumLastCheckedVersion",BuildConfig.VERSION_CODE).apply();
+  // Preserve old verified Premium grants through app updates and offline use.
   if(premium){
+   missingConfirmations=0;
+   handler.removeCallbacks(confirmMissing);
+   prefs.edit().putBoolean("adFree",true)
+    .putLong("premiumLastCheckedAt",System.currentTimeMillis())
+    .putInt("premiumLastCheckedVersion",BuildConfig.VERSION_CODE).apply();
    adRequested=false;
    if(loading&&!adShowing)finish();
   }
