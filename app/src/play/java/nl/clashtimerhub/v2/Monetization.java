@@ -45,6 +45,8 @@ final class Monetization {
  private static final String PRODUCT="remove_ads";
  private static final String TEST_APP_OPEN="ca-app-pub-3940256099942544/9257395921";
  private static final long STARTUP_TIMEOUT_MS=6000L;
+ private static final int NORMAL_OWNERSHIP_RETRIES=2;
+ private static final int REDEMPTION_OWNERSHIP_RETRIES=12;
  private final Activity activity;
  private final Runnable refresh;
  private final SharedPreferences prefs;
@@ -54,7 +56,7 @@ final class Monetization {
  private final Set<String> acknowledging=new HashSet<>();
  private boolean resumed,closed,connecting,ownershipKnown,premium,pendingPurchase;
  private boolean launchClaimed,consentRequested,consentReady,loading,consentShowing,adRequested,adShowing,displayed;
- private boolean restoreRequested;
+ private boolean restoreRequested,awaitingRedeem,redeemNotConfirmed;
  private View foregroundOverlay;
  private int queryGeneration;
  private int ownershipRetries;
@@ -73,6 +75,7 @@ final class Monetization {
   this.refresh=refresh;
   prefs=activity.getSharedPreferences("playMonetization",Activity.MODE_PRIVATE);
   premium=prefs.getBoolean("adFree",false);
+  awaitingRedeem=prefs.getBoolean("awaitingRedeem",false);
   consent=UserMessagingPlatform.getConsentInformation(activity);
   billing=BillingClient.newBuilder(activity.getApplicationContext())
    .setListener((result,purchases)->onMain(()->purchasesUpdated(result,purchases)))
@@ -91,7 +94,7 @@ final class Monetization {
    &&!Intent.ACTION_SEND.equals(intent.getAction())
    &&!Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
   launchClaimed=newInstance&&fullAppLaunch;
-  if(!launchClaimed)return false;
+  if(!launchClaimed||awaitingRedeem)return false;
   return eligibleEntry();
  }
 
@@ -105,7 +108,7 @@ final class Monetization {
  }
 
  void beginForegroundEntry(){
-  if(closed||loading||!resumed||premium||pendingPurchase)return;
+  if(closed||loading||!resumed||premium||pendingPurchase||awaitingRedeem)return;
   // Only from onStart/onResume of the full-screen Activity, never a passive widget refresh.
   if(!eligibleEntry())return;
   displayed=false;adRequested=false;
@@ -148,9 +151,12 @@ final class Monetization {
   // Always recheck owned INAPP purchases on return from Play and on a new device.
   // Never show an ad using a stale 'not Premium' result from a previous resume.
   if(!BuildConfig.ISOLATED_PREVIEW){
+   awaitingRedeem=prefs.getBoolean("awaitingRedeem",false);
    ownershipKnown=false;
    ownershipRetries=0;
    handler.removeCallbacks(ownershipRetry);
+   // Rebuild Settings immediately on return, instead of keeping stale Buy buttons.
+   refresh.run();
   }
   connect();
   // Non-ad launches may refresh the privacy choices, but never present a surprise form.
@@ -162,7 +168,7 @@ final class Monetization {
   if(finishStartup!=null)return;
   finishStartup=finish;
   loading=true;
-  if(premium){finish();return;}
+  if(premium||awaitingRedeem){finish();return;}
   handler.postDelayed(timeout,STARTUP_TIMEOUT_MS);
   if(!consentRequested)requestConsent(true);
   else if(consent.canRequestAds()){consentReady=true;maybeAd();}
@@ -243,7 +249,7 @@ final class Monetization {
  }
 
  private boolean mayShow(){
-  return !closed&&!activity.isFinishing()&&!activity.isDestroyed()&&
+  return !closed&&!awaitingRedeem&&!activity.isFinishing()&&!activity.isDestroyed()&&
    ColdStartAdPolicy.mayShow(loading,resumed,consentReady&&consent.canRequestAds(),
     ownershipKnown,premium,pendingPurchase,displayed);
  }
@@ -310,13 +316,26 @@ final class Monetization {
     }
     // A newly redeemed Google Play code may appear a few seconds later.
     // Retry briefly before making purchase buttons available.
-    if(!owned&&!pending&&resumed&&ownershipRetries<2){
+    int maxRetries=awaitingRedeem?REDEMPTION_OWNERSHIP_RETRIES:NORMAL_OWNERSHIP_RETRIES;
+    if(!owned&&!pending&&resumed&&ownershipRetries<maxRetries){
      ownershipRetries++;
      handler.removeCallbacks(ownershipRetry);
-     handler.postDelayed(ownershipRetry,ownershipRetries==1?1500L:3000L);
+     handler.postDelayed(ownershipRetry,awaitingRedeem?2500L:
+      ownershipRetries==1?1500L:3000L);
      return;
     }
     handler.removeCallbacks(ownershipRetry);
+    if(owned){
+     awaitingRedeem=false;
+     redeemNotConfirmed=false;
+     prefs.edit().remove("awaitingRedeem").apply();
+    }else if(awaitingRedeem){
+     // No entitlement after bounded retries. Do not silently claim Premium:
+     // it may have been redeemed in a different Google Play account.
+     awaitingRedeem=false;
+     redeemNotConfirmed=true;
+     prefs.edit().remove("awaitingRedeem").apply();
+    }
     ownershipKnown=true;pendingPurchase=pending;setPremium(owned);
     // A confirmed Play entitlement wins over an in-flight ad request.
     if(owned&&loading&&!adShowing)finish();
@@ -383,6 +402,12 @@ final class Monetization {
   try{
    Intent intent=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://play.google.com/redeem"));
    activity.startActivity(intent);
+   // Persist across Activity/process recreation while the browser is in front.
+   awaitingRedeem=true;
+   redeemNotConfirmed=false;
+   ownershipKnown=false;
+   prefs.edit().putBoolean("awaitingRedeem",true).apply();
+   refresh.run();
   }catch(RuntimeException error){toast(text("Kan Google Play niet openen.","Could not open Google Play."));}
  }
 
@@ -411,12 +436,20 @@ final class Monetization {
 
  boolean isPremium(){return premium;}
 
- boolean premiumStatusPending(){return !ownershipKnown&&!premium;}
+ boolean premiumStatusPending(){return (!ownershipKnown||awaitingRedeem)&&!premium;}
+ boolean redemptionNotConfirmed(){return redeemNotConfirmed&&!premium;}
 
  private void setPremium(boolean value){
   if(premium==value)return;
   premium=value;prefs.edit().putBoolean("adFree",value).apply();
-  if(value){adRequested=false;ownershipKnown=true;handler.removeCallbacks(ownershipRetry);}
+  if(value){
+   adRequested=false;
+   ownershipKnown=true;
+   awaitingRedeem=false;
+   redeemNotConfirmed=false;
+   prefs.edit().remove("awaitingRedeem").apply();
+   handler.removeCallbacks(ownershipRetry);
+  }
  }
 
  private void acknowledge(Purchase purchase){
