@@ -57,6 +57,7 @@ final class Monetization {
  private boolean resumed,closed,connecting,ownershipKnown,premium,pendingPurchase;
  private boolean launchClaimed,consentRequested,consentReady,loading,consentShowing,adRequested,adShowing,displayed;
  private boolean restoreRequested,awaitingRedeem,redeemNotConfirmed;
+ private String billingDiagnosis="Nog niet gecontroleerd";
  private View foregroundOverlay;
  private int queryGeneration;
  private int ownershipRetries;
@@ -314,9 +315,9 @@ final class Monetization {
     connecting=false;
     if(closed)return;
     if(ok(result)){queryOwnership();queryProduct();}
-    else{if(restoreRequested){restoreRequested=false;toast(text("Google Play niet beschikbaar.","Google Play unavailable."));}if(loading)finish();}
+    else{billingDiagnosis="Play-verbinding: fout "+result.getResponseCode();refresh.run();if(restoreRequested){restoreRequested=false;toast(text("Google Play niet beschikbaar.","Google Play unavailable."));}if(loading)finish();}
    });}
-   @Override public void onBillingServiceDisconnected(){onMain(()->{connecting=false;});}
+   @Override public void onBillingServiceDisconnected(){onMain(()->{connecting=false;billingDiagnosis="Google Play-verbinding onderbroken";refresh.run();});}
   });
  }
 
@@ -326,6 +327,7 @@ final class Monetization {
    .setProductType(BillingClient.ProductType.INAPP).build(),(result,purchases)->onMain(()->{
     if(closed||generation!=queryGeneration)return;
     if(!ok(result)){
+     billingDiagnosis="Aankoopcontrole: fout "+result.getResponseCode();
      if(awaitingRedeem&&resumed&&ownershipRetries<REDEMPTION_OWNERSHIP_RETRIES){
       ownershipRetries++;
       handler.removeCallbacks(ownershipRetry);
@@ -343,11 +345,15 @@ final class Monetization {
      if(loading)finish();return;
     }
     boolean owned=false,pending=false;
+    int matchCount=0;
     for(Purchase purchase:purchases){
      if(!purchase.getProducts().contains(PRODUCT))continue;
+     matchCount++;
      if(purchase.getPurchaseState()==Purchase.PurchaseState.PURCHASED){owned=true;acknowledge(purchase);}
      else if(purchase.getPurchaseState()==Purchase.PurchaseState.PENDING)pending=true;
     }
+    billingDiagnosis="Play: OK · INAPP "+purchases.size()+" · remove_ads "+matchCount+
+     (owned?" (gekocht)":pending?" (in behandeling)":" (niet gevonden)");
     // A newly redeemed Google Play code may appear a few seconds later.
     // Retry briefly before making purchase buttons available.
     int maxRetries=awaitingRedeem?REDEMPTION_OWNERSHIP_RETRIES:NORMAL_OWNERSHIP_RETRIES;
@@ -486,6 +492,7 @@ final class Monetization {
 
  boolean premiumStatusPending(){return (!ownershipKnown||awaitingRedeem)&&!premium;}
  boolean redemptionNotConfirmed(){return redeemNotConfirmed&&!premium;}
+ String billingDiagnosis(){return billingDiagnosis;}
 
  private void setPremium(boolean value){
   if(premium==value)return;
