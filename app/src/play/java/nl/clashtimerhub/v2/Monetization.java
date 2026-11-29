@@ -476,6 +476,9 @@ final class Monetization {
    redeemNotConfirmed=false;
    prefs.edit().remove("awaitingRedeem").apply();
    handler.removeCallbacks(ownershipRetry);
+   // Once Play confirms Premium, dismiss any pending ad-loading screen
+   // immediately. Subsequent launches skip the ad gate via the saved flag.
+   if(loading&&!adShowing)finish();
   }
  }
 
