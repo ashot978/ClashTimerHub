@@ -58,9 +58,11 @@ final class Monetization {
  private View foregroundOverlay;
  private int queryGeneration;
  private int ownershipRetries;
- private final Runnable ownershipRetry=()->{
+ private final Runnable ownershipRetry=this::retryOwnershipIfReady;
+
+ private void retryOwnershipIfReady(){
   if(!closed&&resumed&&!premium&&billing.isReady())queryOwnership();
- };
+ }
  private Runnable finishStartup;
  private ProductDetails product;
  private ProductDetails.OneTimePurchaseOfferDetails offer;
