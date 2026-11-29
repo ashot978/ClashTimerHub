@@ -64,15 +64,14 @@ final class Monetization {
  private final Runnable ownershipRetry=this::retryOwnershipIfReady;
  // Resolve codes redeemed in an earlier version or outside the app.
  // These checks do not restart the app or block the screen.
- private final Runnable backgroundOwnershipCheck=new Runnable(){
-  @Override public void run(){
-   if(closed||!resumed||premium||awaitingRedeem||backgroundOwnershipChecks<=0)return;
-   if(!billing.isReady()){connect();scheduleBackgroundOwnershipCheck();return;}
-   backgroundOwnershipChecks--;
-   queryOwnership();
-   scheduleBackgroundOwnershipCheck();
-  }
- };
+ private final Runnable backgroundOwnershipCheck=this::checkBackgroundOwnership;
+ private void checkBackgroundOwnership(){
+  if(closed||!resumed||premium||awaitingRedeem||backgroundOwnershipChecks<=0)return;
+  if(!billing.isReady()){connect();scheduleBackgroundOwnershipCheck();return;}
+  backgroundOwnershipChecks--;
+  queryOwnership();
+  scheduleBackgroundOwnershipCheck();
+ }
  private void scheduleBackgroundOwnershipCheck(){
   handler.removeCallbacks(backgroundOwnershipCheck);
   if(!closed&&resumed&&!premium&&!awaitingRedeem&&backgroundOwnershipChecks>0)
