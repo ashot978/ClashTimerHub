@@ -507,8 +507,8 @@ public final class MainActivity extends Activity {
    }else{
     if(monetization.redemptionNotConfirmed()){
      TextView note=label(en?
-       "Google Play has not confirmed Premium yet. Check that the code was redeemed with the same Google Play account used to install the app.":
-       "Google Play heeft Premium nog niet bevestigd. Controleer of je de code hebt verzilverd met hetzelfde Google Play-account als waarmee je de app hebt geïnstalleerd.",12);
+       "Google Play has not confirmed Premium. The purchase check results below can help identify the cause.":
+       "Google Play heeft Premium nog niet bevestigd. De aankoopcontrole hieronder helpt de oorzaak te vinden.",12);
      note.setTextColor(0xffffd783);
      note.setPadding(dp(12),dp(10),dp(12),dp(10));
      premium.addView(note);
@@ -520,6 +520,10 @@ public final class MainActivity extends Activity {
     settingsItem(premium,"✓",en?"Already redeemed a code?":"Code al verzilverd?",
      en?"Check your Premium access with Google Play":"Controleer je Premiumrecht via Google Play",
      monetization::checkRedeemedCode);
+    TextView diagnosis=label("Google Play Billing: "+monetization.billingDiagnosis(),11);
+    diagnosis.setTextColor(0xffc7beda);
+    diagnosis.setPadding(dp(13),dp(8),dp(9),dp(10));
+    premium.addView(diagnosis);
    }
    // Play purchases and redeemed codes are restored automatically on resume.
    if(monetization.privacyOptionsRequired())
