@@ -21,8 +21,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Restore existing Android signing identity
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: clashtimerhub-debug-signing-v1
+      - name: Verify signing key exists
+        run: test -f "$HOME/.android/debug.keystore"
       - name: Test and build optimized Play bundle and debug APK
         run: gradle --no-daemon :app:testPlayReleaseUnitTest :app:bundlePlayRelease :app:assembleGithubDebug
+      - name: Verify APK signing identity
+        run: |
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$signer" verify --verbose --print-certs app/build/outputs/apk/github/debug/app-github-debug.apk | tee /tmp/apk-cert.txt
+          grep -iF "certificate SHA-256 digest: d2ee752fb5224958db8db8cc1b8e9d189376c1da075cf741056870bfd43ceb10" /tmp/apk-cert.txt
       - name: Verify optimization outputs
         run: |
           test -s app/build/outputs/bundle/playRelease/app-play-release.aab
