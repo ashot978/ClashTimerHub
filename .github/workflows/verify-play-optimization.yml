@@ -1,0 +1,38 @@
+name: Verify Play optimization
+on:
+  pull_request:
+    branches: [feature/monetization-closed-test]
+    paths:
+      - 'app/**'
+      - '.github/workflows/verify-play-optimization.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-36'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Test and build optimized Play bundle and debug APK
+        run: gradle --no-daemon :app:testPlayReleaseUnitTest :app:bundlePlayRelease :app:assembleGithubDebug
+      - name: Verify optimization outputs
+        run: |
+          test -s app/build/outputs/bundle/playRelease/app-play-release.aab
+          test -s app/build/outputs/mapping/playRelease/mapping.txt
+          test -s app/build/outputs/apk/github/debug/app-github-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-optimization-validation
+          path: |
+            app/build/outputs/bundle/playRelease/app-play-release.aab
+            app/build/outputs/mapping/playRelease/mapping.txt
+            app/build/outputs/apk/github/debug/app-github-debug.apk
+          if-no-files-found: error
