@@ -62,7 +62,7 @@ jobs:
           PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          gradle --no-daemon -PplayVersionCode=${{ steps.version.outputs.code }} -PenableMonetizationTestPurchases=true :app:testPlayDebugUnitTest :app:bundlePlayRelease
+          gradle --no-daemon -PplayVersionCode=${{ steps.version.outputs.code }} -PenableMonetizationTestPurchases=true :app:testPlayReleaseUnitTest :app:bundlePlayRelease
           bundle=app/build/outputs/bundle/playRelease/app-play-release.aab
           if [[ ! -s "$bundle" ]]; then
             echo "::error::Gradle returned success, but the signed AAB is missing: $bundle"
@@ -89,6 +89,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ClashTimerHub-Play-${{ steps.version.outputs.code }}-monetization-test-AAB
-          path: ClashTimerHub-Play-${{ steps.version.outputs.code }}-monetization-test.aab
+          path: |
+            ClashTimerHub-Play-${{ steps.version.outputs.code }}-monetization-test.aab
+            app/build/outputs/mapping/playRelease/mapping.txt
           if-no-files-found: error
           retention-days: 30
