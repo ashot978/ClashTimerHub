@@ -1,11 +1,11 @@
 ### NL
-- Verzilverd Premium wordt direct en daarna elke acht seconden automatisch gecontroleerd, maximaal zes keer per verzilverpoging.
-- Bij terugkomst uit Google Play wordt de aankoopstatus opnieuw opgehaald.
-- Vastgelopen aankoopcontroles herstellen automatisch; je kunt de app blijven gebruiken en handmatig opnieuw controleren.
-- Bestaande Premium-status blijft behouden bij tijdelijke Google Play-fouten.
+- Premium wordt na terugkeer uit Google Play automatisch gecontroleerd, maximaal zes daadwerkelijke pogingen per terugkeer.
+- Tijd in de Play Store en een reeds lopende aankoopcontrole verbruiken geen pogingen.
+- Een vastgelopen Google Play-verbinding herstelt automatisch; de app blijft bruikbaar en je kunt de aankoopstatus opnieuw controleren.
+- Tijdelijke fouten verwijderen bestaande Premium-status niet.
 
 ### EN
-- Redeemed Premium is checked immediately and then every eight seconds, up to six checks per redemption attempt.
-- Purchase status is checked again on return from Google Play.
-- Stalled purchase checks recover automatically; keep using the app or check again manually.
-- Temporary Google Play errors no longer remove verified Premium access.
+- Premium is checked automatically after returning from Google Play, up to six actual attempts per return.
+- Time spent in the Play Store and an already running purchase check do not consume attempts.
+- Stalled Google Play connections recover automatically; keep using the app or check the purchase status again.
+- Temporary errors do not remove verified Premium access.

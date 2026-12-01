@@ -15,4 +15,18 @@ public class PremiumEntitlementPolicyTest {
   assertFalse(PremiumEntitlementPolicy.canRevoke(false,true,true));
   assertTrue(PremiumEntitlementPolicy.canRevoke(true,true,true));
  }
+ @Test public void redemptionCannotExpireWhileUserIsEnteringCode(){
+  assertTrue(PremiumEntitlementPolicy.keepRedemptionOpen(true,false,false,0));
+  assertTrue(PremiumEntitlementPolicy.keepRedemptionOpen(true,true,false,0));
+  assertTrue(PremiumEntitlementPolicy.keepRedemptionOpen(true,true,true,1));
+  assertFalse(PremiumEntitlementPolicy.keepRedemptionOpen(true,true,true,0));
+  assertFalse(PremiumEntitlementPolicy.keepRedemptionOpen(false,true,true,1));
+ }
+ @Test public void backgroundAndBusyChecksNeverConsumeAttempts(){
+  assertFalse(PremiumEntitlementPolicy.canStartRedeemCheck(false,6,false,false));
+  assertFalse(PremiumEntitlementPolicy.canStartRedeemCheck(true,6,true,false));
+  assertFalse(PremiumEntitlementPolicy.canStartRedeemCheck(true,6,false,true));
+  assertFalse(PremiumEntitlementPolicy.canStartRedeemCheck(true,0,false,false));
+  assertTrue(PremiumEntitlementPolicy.canStartRedeemCheck(true,6,false,false));
+ }
 }

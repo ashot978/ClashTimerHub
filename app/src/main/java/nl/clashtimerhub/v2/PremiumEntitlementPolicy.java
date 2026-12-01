@@ -10,4 +10,14 @@ final class PremiumEntitlementPolicy {
                           boolean secondSuccessfulAbsence){
   return previouslyPremium&&firstSuccessfulAbsence&&secondSuccessfulAbsence;
  }
+ // An empty purchase list before returning from Play cannot end redemption.
+ static boolean keepRedemptionOpen(boolean awaiting,boolean resumed,
+                                   boolean pollingStarted,int remaining){
+  return awaiting&&(!resumed||!pollingStarted||remaining>0);
+ }
+ // Only a new foreground Billing request consumes a redemption attempt.
+ static boolean canStartRedeemCheck(boolean resumed,int remaining,
+                                    boolean connecting,boolean queryInFlight){
+  return resumed&&remaining>0&&!connecting&&!queryInFlight;
+ }
 }
