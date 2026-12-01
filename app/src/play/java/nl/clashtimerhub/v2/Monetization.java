@@ -82,7 +82,8 @@ final class Monetization {
  private View foregroundOverlay;
  private ProductDetails product;
  private ProductDetails.OneTimePurchaseOfferDetails offer;
- private String billingDiagnosis="Niet gecontroleerd";
+ private String billingDiagnosis="";
+ private long lastPurchaseCheckAt;
  private final Runnable timeout=this::finish;
  private final Runnable billingTimeout=this::onBillingTimeout;
  private final Runnable retry=this::retryPurchaseCheck;
@@ -115,7 +116,20 @@ final class Monetization {
    .enableAutoServiceReconnection()
    .build();
  }
- String billingDiagnosis(){return billingDiagnosis;}
+ String billingDiagnosis(){
+  String last=billingDiagnosis;
+  if(lastPurchaseCheckAt>0){
+   String time=java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
+    .format(new java.util.Date(lastPurchaseCheckAt));
+   last=text("Laatste controle om ","Last checked at ")+time+" · "+last;
+  }
+  if(connecting||queryInFlight){
+   String progress=connecting?text("Verbinding maken met Google Play…","Connecting to Google Play…"):
+    text("Aankopen ophalen…","Fetching purchases…");
+   return last.isEmpty()?progress:progress+"\n"+last;
+  }
+  return last.isEmpty()?text("Nog geen aankoopcontrole afgerond.","No purchase check completed yet."):last;
+ }
 
  boolean shouldGateStartup(boolean newInstance,Intent intent){
   boolean fullAppLaunch=intent!=null
@@ -331,6 +345,7 @@ final class Monetization {
 
  private void verificationFailed(String diagnosis){
   billingDiagnosis=diagnosis;
+  lastPurchaseCheckAt=System.currentTimeMillis();
   Log.w(TAG,diagnosis);
   missingConfirmations=0;
   handler.removeCallbacks(confirmMissing);
@@ -343,7 +358,7 @@ final class Monetization {
  private void onBillingTimeout(){
   if(closed||(!connecting&&!queryInFlight))return;
   resetBillingClient();
-  verificationFailed("Google Play verification timed out");
+  verificationFailed(text("Google Play reageert niet (timeout).","Google Play did not respond (timeout)."));
  }
 
  private void connectAndCheck(){
@@ -357,6 +372,7 @@ final class Monetization {
   connecting=true;
   final int generation=billingGeneration;
   armBillingTimeout();
+  if(!isPremium())refresh.run();
   try{
    billing.startConnection(new BillingClientStateListener(){
     @Override public void onBillingSetupFinished(BillingResult result){onMain(()->{
@@ -366,19 +382,19 @@ final class Monetization {
      if(ok(result)){queryPurchases();queryProduct();}
      else{
       resetBillingClient();
-      verificationFailed("Google Play setup: "+result.getResponseCode());
+      verificationFailed(text("Verbinding met Google Play mislukt. Foutcode: ","Google Play connection failed. Response code: ")+result.getResponseCode());
      }
     });}
     @Override public void onBillingServiceDisconnected(){onMain(()->{
      if(generation!=billingGeneration)return;
      resetBillingClient();
-     verificationFailed("Google Play disconnected");
+     verificationFailed(text("Google Play-verbinding verbroken.","Google Play disconnected."));
     });}
    });
   }catch(RuntimeException ex){
    resetBillingClient();
    Log.w(TAG,"Starting Billing connection",ex);
-   verificationFailed("Google Play connection failed");
+   verificationFailed(text("Google Play-verbinding mislukt.","Google Play connection failed."));
   }
  }
 
@@ -392,6 +408,7 @@ final class Monetization {
   queryInFlight=true;
   final int generation=++queryGeneration;
   armBillingTimeout();
+  if(!isPremium())refresh.run();
   try{
    billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder()
     .setProductType(BillingClient.ProductType.INAPP).build(),
@@ -410,8 +427,11 @@ final class Monetization {
        acknowledge(purchase);
       }else if(purchase.getPurchaseState()==Purchase.PurchaseState.PENDING)pending=true;
      }
-     billingDiagnosis="Play OK / aankopen "+purchases.size()+" / remove_ads "+matches+
-      (owned?" / gekocht":pending?" / in behandeling":" / niet gevonden");
+     lastPurchaseCheckAt=System.currentTimeMillis();
+     billingDiagnosis=(owned?text("Premium-aankoop bevestigd.","Premium purchase confirmed."):
+      pending?text("Premium-aankoop in behandeling.","Premium purchase pending."):
+      text("Google Play vindt geen actieve Premium-aankoop.","Google Play found no active Premium purchase."))
+      +" ("+text("aankopen: ","purchases: ")+purchases.size()+", remove_ads: "+matches+")";
      Log.i(TAG,billingDiagnosis);
      if(owned){
       missingConfirmations=0;
@@ -466,7 +486,7 @@ final class Monetization {
     }else{
      // A failed query is never evidence that Premium is absent.
      resetBillingClient();
-     verificationFailed("Google Play purchases: "+result.getResponseCode());
+     verificationFailed(text("Aankoopcontrole mislukt. Google Play-code: ","Purchase check failed. Google Play response code: ")+result.getResponseCode());
      return;
     }
     refresh.run();
@@ -481,7 +501,7 @@ final class Monetization {
   }catch(RuntimeException ex){
    resetBillingClient();
    Log.w(TAG,"Querying Billing purchases",ex);
-   verificationFailed("Google Play purchase check failed");
+   verificationFailed(text("Google Play-aankoopcontrole mislukt.","Google Play purchase check failed."));
   }
  }
 
@@ -521,7 +541,7 @@ final class Monetization {
   redeemChecksRemaining--;
   if(redeemChecksRemaining>0)
    handler.postDelayed(redeemPoll,REDEEM_POLL_INTERVAL_MS);
-  else refresh.run();
+  refresh.run();
   connectAndCheck();
  }
 
@@ -594,8 +614,12 @@ final class Monetization {
   if(isPremium())return text("Premium actief","Premium active");
   if(status==Status.CHECKING)return text("Google Play controleert je aankoop…","Checking purchase with Google Play…");
   if(status==Status.PENDING)return text("Je aankoop is nog in behandeling bij Google Play.","Your purchase is pending in Google Play.");
-  if(status==Status.UNVERIFIED&&redeemReturn&&redeemChecksRemaining>0)
-   return text("Wachten op bevestiging van Google Play. Je kunt de app blijven gebruiken.","Waiting for Google Play to confirm your code. You can keep using the app.");
+  if(status==Status.UNVERIFIED&&redeemReturn&&(redeemChecksRemaining>0||connecting||queryInFlight))
+   return text("Code wordt gecontroleerd. Poging ","Checking your code. Attempt ")
+    +Math.min(REDEEM_POLL_CHECKS,Math.max(1,REDEEM_POLL_CHECKS-redeemChecksRemaining))
+    +"/"+REDEEM_POLL_CHECKS+".";
+  if(status==Status.UNVERIFIED&&redeemReturn)
+   return text("Google Play kon de code niet bevestigen. Probeer opnieuw.","Google Play could not confirm the code. Try again.");
   if(status==Status.UNVERIFIED)return text("Premium nog niet bevestigd. Controleer je Google Play-account of probeer opnieuw.","Premium not confirmed yet. Check your Google Play account or try again.");
   if(offer==null)return text("Google Play is nog niet beschikbaar","Google Play not ready");
   return text("Eenmalig · geen abonnement · ","One-time · no subscription · ")+offer.getFormattedPrice();
@@ -642,15 +666,21 @@ final class Monetization {
  // Compatibility with old settings actions. Does not grant Premium locally.
  void checkRedeemedCode(){restore();}
  void restore(){
-  if(closed)return;
+  if(closed||!resumed||BuildConfig.ISOLATED_PREVIEW)return;
+  toast(text("Aankoopcontrole gestart.","Checking your Google Play purchases."));
   handler.removeCallbacks(retry);
   retriesLeft=REDEEM_RETRY_MS.length;
+  // A deliberate retry should visibly start a new check, not queue silently
+  // behind an old request that may already be stuck.
+  if(connecting||queryInFlight)resetBillingClient();
   if(redeemReturn){
    startRedeemPolling();
+   refresh.run();
    return;
   }
   if(status==Status.FREE)updateStatus(Status.CHECKING);
   connectAndCheck();
+  refresh.run();
  }
 
  boolean privacyOptionsRequired(){

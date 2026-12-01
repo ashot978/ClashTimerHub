@@ -521,6 +521,14 @@ public final class MainActivity extends Activity {
     settingsItem(premium,"↻",en?"Check purchase again":"Aankoop opnieuw controleren",
      en?"Already redeemed a code or purchased Premium?":"Al een code verzilverd of Premium gekocht?",monetization::restore);
    }
+   // Display the actual last Billing result rather than hiding it in logs.
+   // No account email, purchase token or promo code is shown.
+   if(!monetization.isPremium()){
+    TextView diagnosis=label(monetization.billingDiagnosis(),12);
+    diagnosis.setPadding(dp(12),dp(8),dp(12),dp(12));
+    diagnosis.setTextIsSelectable(true);
+    premium.addView(diagnosis);
+   }
    // Play purchases and redeemed codes are restored automatically on resume.
    if(monetization.privacyOptionsRequired())
     settingsItem(premium,"ⓘ",en?"Ad privacy choices":"Privacykeuzes voor advertenties",
