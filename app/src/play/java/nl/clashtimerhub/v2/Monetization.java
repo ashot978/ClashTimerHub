@@ -60,6 +60,9 @@ final class Monetization {
  private static final long BILLING_TIMEOUT_MS=8000L;
  private static final long PREMIUM_RECHECK_MS=24L*60L*60L*1000L;
  private static final long[] REDEEM_RETRY_MS={2000L,5000L,10000L,20000L};
+ // Six scheduled checks: immediately and after 8, 16, 24, 32, 40 seconds.
+ private static final long REDEEM_POLL_INTERVAL_MS=8000L;
+ private static final int REDEEM_POLL_CHECKS=6;
  private enum Status { CHECKING, FREE, PREMIUM, UNVERIFIED, PENDING }
 
  private final Activity activity;
@@ -73,6 +76,7 @@ final class Monetization {
  private boolean resumed,closed,connecting,queryInFlight,queryAgain,redeemReturn;
  private boolean startAdEligible,loading,consentRequested,consentReady,consentShowing,adRequested,adShowing,adDisplayed;
  private int billingGeneration,queryGeneration,retriesLeft,missingConfirmations;
+ private int redeemChecksRemaining;
  private boolean redeemNotFound;
  private Runnable finishStartup;
  private View foregroundOverlay;
@@ -82,6 +86,7 @@ final class Monetization {
  private final Runnable timeout=this::finish;
  private final Runnable billingTimeout=this::onBillingTimeout;
  private final Runnable retry=this::retryPurchaseCheck;
+ private final Runnable redeemPoll=this::pollRedeemedPurchase;
  private final Runnable confirmMissing=this::confirmMissingPurchase;
 
  Monetization(Activity activity,Runnable refresh){
@@ -164,7 +169,16 @@ final class Monetization {
   retriesLeft=REDEEM_RETRY_MS.length;
   // Confirmed Premium always starts instantly. Rechecks never gate startup.
   if(isPremium()){
+   if(redeemReturn)clearRedemption();
    if(premiumRecheckDue())connectAndCheck(); // silent, never gates the UI or ads
+   return;
+  }
+  // Always recheck on return from Play, even if the original 40-second
+  // window expired or Android recreated the Activity.
+  if(redeemReturn){
+   if(status!=Status.PENDING)updateStatus(Status.UNVERIFIED);
+   if(redeemChecksRemaining==0)startRedeemPolling();
+   else connectAndCheck();
    return;
   }
   // Keep a useful status visible during retries. An unknown or pending
@@ -179,6 +193,9 @@ final class Monetization {
  void onPause(){
   resumed=false;
   handler.removeCallbacks(retry);
+  // Do not cancel redeemPoll here: Google Play pauses this Activity while
+  // the user enters the code. Android may still suspend or kill the process;
+  // the persisted marker makes onResume recover that case.
   handler.removeCallbacks(confirmMissing);
   missingConfirmations=0;
   if(loading&&!adShowing&&!consentShowing)finish();
@@ -431,11 +448,10 @@ final class Monetization {
       if(pending){
        updateStatus(Status.PENDING);
        scheduleRedeemRetry();
-      }else if(redeemReturn&&retriesLeft>0){
-       // Play may take time to expose a newly redeemed purchase. Do not
-       // leave the Settings card spinning or allow a duplicate purchase.
+      }else if(redeemReturn&&(redeemChecksRemaining>0||!resumed)){
+       // A successful but empty query is expected while the code is being
+       // entered. Never consume the return marker while Play is open.
        updateStatus(Status.UNVERIFIED);
-       scheduleRedeemRetry();
       }else{
        redeemNotFound=redeemReturn||redeemNotFound;
        clearRedemption();
@@ -466,7 +482,9 @@ final class Monetization {
  }
 
  private void scheduleRedeemRetry(){
-  if(retriesLeft<=0||!resumed||closed)return;
+  // Explicit redemptions use their own fixed-interval, lifecycle-aware
+  // polling window, not the general transient-error backoff.
+  if(redeemReturn||retriesLeft<=0||!resumed||closed)return;
   int index=REDEEM_RETRY_MS.length-retriesLeft;
   long delay=REDEEM_RETRY_MS[Math.min(index,REDEEM_RETRY_MS.length-1)];
   retriesLeft--;
@@ -474,10 +492,31 @@ final class Monetization {
   handler.postDelayed(retry,delay);
  }
 
- private void retryPurchaseCheck(){if(resumed&&!closed)connectAndCheck();}
+ private void retryPurchaseCheck(){if(resumed&&!closed&&!redeemReturn)connectAndCheck();}
+
+ private void startRedeemPolling(){
+  handler.removeCallbacks(retry);
+  handler.removeCallbacks(redeemPoll);
+  redeemChecksRemaining=REDEEM_POLL_CHECKS;
+  pollRedeemedPurchase();
+ }
+
+ private void pollRedeemedPurchase(){
+  if(closed||isPremium()||!redeemReturn||redeemChecksRemaining<=0)return;
+  redeemChecksRemaining--;
+  // Schedule before invoking Billing because a callback may arrive
+  // synchronously and cancel all remaining ticks on confirmed ownership.
+  if(redeemChecksRemaining>0)
+   handler.postDelayed(redeemPoll,REDEEM_POLL_INTERVAL_MS);
+  else if(resumed)refresh.run();
+  // Coalesce a still-running request instead of issuing overlapping queries.
+  if(!connecting&&!queryInFlight)connectAndCheck();
+ }
 
  private void clearRedemption(){
   redeemReturn=false;
+  redeemChecksRemaining=0;
+  handler.removeCallbacks(redeemPoll);
   prefs.edit().remove("awaitingRedeem").apply();
  }
 
@@ -542,6 +581,8 @@ final class Monetization {
   if(isPremium())return text("Premium actief","Premium active");
   if(status==Status.CHECKING)return text("Google Play controleert je aankoop…","Checking purchase with Google Play…");
   if(status==Status.PENDING)return text("Je aankoop is nog in behandeling bij Google Play.","Your purchase is pending in Google Play.");
+  if(status==Status.UNVERIFIED&&redeemReturn&&redeemChecksRemaining>0)
+   return text("Wachten op bevestiging van Google Play. Je kunt de app blijven gebruiken.","Waiting for Google Play to confirm your code. You can keep using the app.");
   if(status==Status.UNVERIFIED)return text("Premium nog niet bevestigd. Controleer je Google Play-account of probeer opnieuw.","Premium not confirmed yet. Check your Google Play account or try again.");
   if(offer==null)return text("Google Play is nog niet beschikbaar","Google Play not ready");
   return text("Eenmalig · geen abonnement · ","One-time · no subscription · ")+offer.getFormattedPrice();
@@ -572,6 +613,8 @@ final class Monetization {
    redeemNotFound=false;
    prefs.edit().putBoolean("awaitingRedeem",true).apply();
    activity.startActivity(intent);
+   updateStatus(Status.UNVERIFIED);
+   startRedeemPolling();
   }catch(RuntimeException error){
    clearRedemption();
    toast(text("Kan Google Play niet openen.","Could not open Google Play."));
@@ -584,6 +627,10 @@ final class Monetization {
   if(closed)return;
   handler.removeCallbacks(retry);
   retriesLeft=REDEEM_RETRY_MS.length;
+  if(redeemReturn){
+   startRedeemPolling();
+   return;
+  }
   if(status==Status.FREE)updateStatus(Status.CHECKING);
   connectAndCheck();
  }
