@@ -77,7 +77,7 @@ final class Monetization {
  private boolean startAdEligible,loading,consentRequested,consentReady,consentShowing,adRequested,adShowing,adDisplayed;
  private int billingGeneration,queryGeneration,retriesLeft,missingConfirmations;
  private int redeemChecksRemaining;
- private boolean redeemNotFound;
+ private boolean redeemNotFound,redeemPollingStarted;
  private Runnable finishStartup;
  private View foregroundOverlay;
  private ProductDetails product;
@@ -177,8 +177,9 @@ final class Monetization {
   // window expired or Android recreated the Activity.
   if(redeemReturn){
    if(status!=Status.PENDING)updateStatus(Status.UNVERIFIED);
-   if(redeemChecksRemaining==0)startRedeemPolling();
-   else connectAndCheck();
+   // Start a fresh window only after the user returns from Google Play.
+   // Discard any request that started before this foreground session.
+   startRedeemPolling();
    return;
   }
   // Keep a useful status visible during retries. An unknown or pending
@@ -193,9 +194,11 @@ final class Monetization {
  void onPause(){
   resumed=false;
   handler.removeCallbacks(retry);
-  // Do not cancel redeemPoll here: Google Play pauses this Activity while
-  // the user enters the code. Android may still suspend or kill the process;
-  // the persisted marker makes onResume recover that case.
+  // Time spent entering a code in the Play Store is not verification time.
+  // Keep the durable redemption marker, but restart the checks on return.
+  handler.removeCallbacks(redeemPoll);
+  redeemChecksRemaining=0;
+  redeemPollingStarted=false;
   handler.removeCallbacks(confirmMissing);
   missingConfirmations=0;
   if(loading&&!adShowing&&!consentShowing)finish();
@@ -448,7 +451,8 @@ final class Monetization {
       if(pending){
        updateStatus(Status.PENDING);
        scheduleRedeemRetry();
-      }else if(redeemReturn&&(redeemChecksRemaining>0||!resumed)){
+      }else if(PremiumEntitlementPolicy.keepRedemptionOpen(
+        redeemReturn,resumed,redeemPollingStarted,redeemChecksRemaining)){
        // A successful but empty query is expected while the code is being
        // entered. Never consume the return marker while Play is open.
        updateStatus(Status.UNVERIFIED);
@@ -495,27 +499,36 @@ final class Monetization {
  private void retryPurchaseCheck(){if(resumed&&!closed&&!redeemReturn)connectAndCheck();}
 
  private void startRedeemPolling(){
+  if(closed||!resumed||!redeemReturn||isPremium())return;
   handler.removeCallbacks(retry);
   handler.removeCallbacks(redeemPoll);
+  // A stale pre-redemption result must not end the new verification window.
+  if(connecting||queryInFlight)resetBillingClient();
+  redeemPollingStarted=true;
   redeemChecksRemaining=REDEEM_POLL_CHECKS;
   pollRedeemedPurchase();
  }
 
  private void pollRedeemedPurchase(){
-  if(closed||isPremium()||!redeemReturn||redeemChecksRemaining<=0)return;
+  if(closed||!resumed||isPremium()||!redeemReturn||redeemChecksRemaining<=0)return;
+  if(!PremiumEntitlementPolicy.canStartRedeemCheck(
+     resumed,redeemChecksRemaining,connecting,queryInFlight)){
+   // Do not spend one of the six attempts on an already running request.
+   // The separate Billing watchdog guarantees that a stuck request expires.
+   handler.postDelayed(redeemPoll,REDEEM_POLL_INTERVAL_MS);
+   return;
+  }
   redeemChecksRemaining--;
-  // Schedule before invoking Billing because a callback may arrive
-  // synchronously and cancel all remaining ticks on confirmed ownership.
   if(redeemChecksRemaining>0)
    handler.postDelayed(redeemPoll,REDEEM_POLL_INTERVAL_MS);
-  else if(resumed)refresh.run();
-  // Coalesce a still-running request instead of issuing overlapping queries.
-  if(!connecting&&!queryInFlight)connectAndCheck();
+  else refresh.run();
+  connectAndCheck();
  }
 
  private void clearRedemption(){
   redeemReturn=false;
   redeemChecksRemaining=0;
+  redeemPollingStarted=false;
   handler.removeCallbacks(redeemPoll);
   prefs.edit().remove("awaitingRedeem").apply();
  }
@@ -611,12 +624,17 @@ final class Monetization {
    // Persist before launching Play, even if Android kills our Activity.
    redeemReturn=true;
    redeemNotFound=false;
+   redeemPollingStarted=false;
+   redeemChecksRemaining=0;
+   handler.removeCallbacks(redeemPoll);
+   handler.removeCallbacks(retry);
    prefs.edit().putBoolean("awaitingRedeem",true).apply();
    activity.startActivity(intent);
    updateStatus(Status.UNVERIFIED);
-   startRedeemPolling();
+   // onResume starts verification when the user has left the Play Store.
   }catch(RuntimeException error){
    clearRedemption();
+   restore();
    toast(text("Kan Google Play niet openen.","Could not open Google Play."));
   }
  }
