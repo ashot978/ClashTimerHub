@@ -503,6 +503,12 @@ public final class MainActivity extends Activity {
     TextView status=label(en?"Checking Google Play…":"Google Play wordt gecontroleerd…",13);
     status.setPadding(dp(12),dp(12),dp(8),dp(14));
     premium.addView(status);
+   }else if(monetization.redemptionNotConfirmed()){
+    TextView status=label(monetization.statusText(),13);
+    status.setPadding(dp(12),dp(12),dp(8),dp(14));
+    premium.addView(status);
+    settingsItem(premium,"↻",en?"Check purchase again":"Aankoop opnieuw controleren",
+     en?"Refresh your Google Play purchase status":"Vernieuw je Google Play-aankoopstatus",monetization::restore);
    }else{
     TextView free=label(en?"Free user":"Gratis gebruiker",16);
     free.setTypeface(null,android.graphics.Typeface.BOLD);
@@ -512,6 +518,8 @@ public final class MainActivity extends Activity {
      monetization.statusText(),monetization::purchase);
     settingsItem(premium,"🎟",en?"Redeem code":"Code verzilveren",
      en?"Redeem a Premium code in Google Play":"Verzilver een Premiumcode via Google Play",monetization::redeemCode);
+    settingsItem(premium,"↻",en?"Check purchase again":"Aankoop opnieuw controleren",
+     en?"Already redeemed a code or purchased Premium?":"Al een code verzilverd of Premium gekocht?",monetization::restore);
    }
    // Play purchases and redeemed codes are restored automatically on resume.
    if(monetization.privacyOptionsRequired())
