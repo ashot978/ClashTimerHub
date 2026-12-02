@@ -29,4 +29,11 @@ public class PremiumEntitlementPolicyTest {
   assertFalse(PremiumEntitlementPolicy.canStartRedeemCheck(true,0,false,false));
   assertTrue(PremiumEntitlementPolicy.canStartRedeemCheck(true,6,false,false));
  }
+ @Test public void checkoutIsAvailableDuringOrdinaryVerificationButNotPendingPurchase(){
+  assertTrue(PremiumEntitlementPolicy.canOpenPurchase(false,false,false,false));
+  assertFalse(PremiumEntitlementPolicy.canOpenPurchase(true,false,false,false));
+  assertFalse(PremiumEntitlementPolicy.canOpenPurchase(false,true,false,false));
+  assertFalse(PremiumEntitlementPolicy.canOpenPurchase(false,false,true,false));
+  assertFalse(PremiumEntitlementPolicy.canOpenPurchase(false,false,false,true));
+ }
 }
