@@ -20,4 +20,9 @@ final class PremiumEntitlementPolicy {
                                     boolean connecting,boolean queryInFlight){
   return resumed&&remaining>0&&!connecting&&!queryInFlight;
  }
+ // Background verification must not hide checkout.
+ static boolean canOpenPurchase(boolean premium,boolean pending,
+                                boolean checkoutActive,boolean ownedRecovery){
+  return !premium&&!pending&&!checkoutActive&&!ownedRecovery;
+ }
 }
