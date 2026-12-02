@@ -77,7 +77,7 @@ final class Monetization {
  private boolean startAdEligible,loading,consentRequested,consentReady,consentShowing,adRequested,adShowing,adDisplayed;
  private int billingGeneration,queryGeneration,retriesLeft,missingConfirmations;
  private int redeemChecksRemaining;
- private boolean redeemNotFound,redeemPollingStarted;
+ private boolean redeemNotFound,redeemPollingStarted,ownedRecoveryPending,purchaseFlowActive;
  private Runnable finishStartup;
  private View foregroundOverlay;
  private ProductDetails product;
@@ -88,6 +88,8 @@ final class Monetization {
  private final Runnable billingTimeout=this::onBillingTimeout;
  private final Runnable retry=this::retryPurchaseCheck;
  private final Runnable redeemPoll=this::pollRedeemedPurchase;
+ private final Runnable ownedRecovery=this::recoverAlreadyOwned;
+ private final Runnable checkoutRecovery=this::recoverReturnedCheckout;
  private final Runnable confirmMissing=this::confirmMissingPurchase;
 
  Monetization(Activity activity,Runnable refresh){
@@ -97,6 +99,7 @@ final class Monetization {
   status=prefs.getBoolean("adFree",false)?Status.PREMIUM:Status.CHECKING;
   // Do not lose the return marker if the OS kills our activity in Play Store.
   redeemReturn=prefs.getBoolean("awaitingRedeem",false);
+  ownedRecoveryPending=redeemReturn&&prefs.getBoolean("awaitingOwnedRecovery",false);
   consent=UserMessagingPlatform.getConsentInformation(activity);
   billing=createBillingClient();
   if(!BuildConfig.ISOLATED_PREVIEW)PremiumSyncWorker.schedule(activity.getApplicationContext());
@@ -106,6 +109,14 @@ final class Monetization {
  boolean isPremium(){return status==Status.PREMIUM;}
  boolean premiumStatusPending(){return status==Status.CHECKING;}
  boolean redemptionNotConfirmed(){return status==Status.UNVERIFIED||status==Status.PENDING;}
+ boolean canOpenPurchase(){
+  return PremiumEntitlementPolicy.canOpenPurchase(isPremium(),status==Status.PENDING,
+   purchaseFlowActive,ownedRecoveryPending);
+ }
+ String purchaseActionText(){
+  if(offer!=null)return text("Eenmalig · geen abonnement · ","One-time · no subscription · ")+offer.getFormattedPrice();
+  return text("Open het Google Play-betaalvenster","Open Google Play checkout");
+ }
  private BillingClient createBillingClient(){
   final int generation=++billingGeneration;
   return BillingClient.newBuilder(activity.getApplicationContext())
@@ -181,6 +192,12 @@ final class Monetization {
    refresh.run();
   }
   retriesLeft=REDEEM_RETRY_MS.length;
+  // Some devices resume the activity just before onPurchasesUpdated arrives.
+  if(purchaseFlowActive){
+   handler.removeCallbacks(checkoutRecovery);
+   handler.postDelayed(checkoutRecovery,1500L);
+   return;
+  }
   // Confirmed Premium always starts instantly. Rechecks never gate startup.
   if(isPremium()){
    if(redeemReturn)clearRedemption();
@@ -191,9 +208,10 @@ final class Monetization {
   // window expired or Android recreated the Activity.
   if(redeemReturn){
    if(status!=Status.PENDING)updateStatus(Status.UNVERIFIED);
-   // Start a fresh window only after the user returns from Google Play.
-   // Discard any request that started before this foreground session.
-   startRedeemPolling();
+   // An already-owned result may arrive just before the payment UI closes.
+   // Let Play finish updating its cache before reconnecting in the foreground.
+   if(ownedRecoveryPending)scheduleOwnedRecovery();
+   else startRedeemPolling();
    return;
   }
   // Keep a useful status visible during retries. An unknown or pending
@@ -211,6 +229,8 @@ final class Monetization {
   // Time spent entering a code in the Play Store is not verification time.
   // Keep the durable redemption marker, but restart the checks on return.
   handler.removeCallbacks(redeemPoll);
+  handler.removeCallbacks(ownedRecovery);
+  handler.removeCallbacks(checkoutRecovery);
   redeemChecksRemaining=0;
   redeemPollingStarted=false;
   handler.removeCallbacks(confirmMissing);
@@ -362,7 +382,7 @@ final class Monetization {
  }
 
  private void connectAndCheck(){
-  if(closed||BuildConfig.ISOLATED_PREVIEW)return;
+  if(closed||purchaseFlowActive||BuildConfig.ISOLATED_PREVIEW)return;
   if(connecting)return;
   if(billing.isReady()){queryPurchases();queryProduct();return;}
   if(queryInFlight){
@@ -387,6 +407,8 @@ final class Monetization {
     });}
     @Override public void onBillingServiceDisconnected(){onMain(()->{
      if(generation!=billingGeneration)return;
+     // Keep the purchase listener alive until checkout returns.
+     if(purchaseFlowActive)return;
      resetBillingClient();
      verificationFailed(text("Google Play-verbinding verbroken.","Google Play disconnected."));
     });}
@@ -399,7 +421,7 @@ final class Monetization {
  }
 
  private void queryPurchases(){
-  if(closed)return;
+  if(closed||purchaseFlowActive)return;
   if(!billing.isReady()){
    if(!connecting)connectAndCheck();
    return;
@@ -519,18 +541,22 @@ final class Monetization {
  private void retryPurchaseCheck(){if(resumed&&!closed&&!redeemReturn)connectAndCheck();}
 
  private void startRedeemPolling(){
-  if(closed||!resumed||!redeemReturn||isPremium())return;
+  if(closed||!resumed||!redeemReturn||isPremium()||purchaseFlowActive)return;
   handler.removeCallbacks(retry);
   handler.removeCallbacks(redeemPoll);
-  // A stale pre-redemption result must not end the new verification window.
-  if(connecting||queryInFlight)resetBillingClient();
+  handler.removeCallbacks(ownedRecovery);
+  ownedRecoveryPending=false;
+  prefs.edit().remove("awaitingOwnedRecovery").apply();
+  // Recreate even an idle, connected client. This mirrors reopening the
+  // app after a Play cache refresh and discards pre-redemption queries.
+  resetBillingClient();
   redeemPollingStarted=true;
   redeemChecksRemaining=REDEEM_POLL_CHECKS;
   pollRedeemedPurchase();
  }
 
  private void pollRedeemedPurchase(){
-  if(closed||!resumed||isPremium()||!redeemReturn||redeemChecksRemaining<=0)return;
+  if(closed||!resumed||isPremium()||purchaseFlowActive||!redeemReturn||redeemChecksRemaining<=0)return;
   if(!PremiumEntitlementPolicy.canStartRedeemCheck(
      resumed,redeemChecksRemaining,connecting,queryInFlight)){
    // Do not spend one of the six attempts on an already running request.
@@ -549,8 +575,51 @@ final class Monetization {
   redeemReturn=false;
   redeemChecksRemaining=0;
   redeemPollingStarted=false;
+  ownedRecoveryPending=false;
   handler.removeCallbacks(redeemPoll);
-  prefs.edit().remove("awaitingRedeem").apply();
+  handler.removeCallbacks(ownedRecovery);
+  prefs.edit().remove("awaitingRedeem").remove("awaitingOwnedRecovery").apply();
+ }
+
+ // Play may return ITEM_ALREADY_OWNED when queryPurchasesAsync still has
+ // stale local data. This response prompts Play to refresh its own cache.
+ // Do not grant the entitlement from the error code: obtain the actual
+ // PURCHASED remove_ads transaction and acknowledge it as usual.
+ private void onAlreadyOwned(){
+  if(closed||isPremium())return;
+  finishCheckout();
+  redeemReturn=true;
+  ownedRecoveryPending=true;
+  redeemNotFound=false;
+  redeemPollingStarted=false;
+  redeemChecksRemaining=0;
+  handler.removeCallbacks(retry);
+  handler.removeCallbacks(redeemPoll);
+  prefs.edit().putBoolean("awaitingRedeem",true)
+   .putBoolean("awaitingOwnedRecovery",true).apply();
+  billingDiagnosis=text("Google Play meldt dat je Premium al bezit. Aankoop wordt opnieuw opgehaald.",
+   "Google Play reports you already own Premium. Refreshing purchase details.");
+  lastPurchaseCheckAt=System.currentTimeMillis();
+  Log.i(TAG,"ITEM_ALREADY_OWNED: reconciling purchase after Play cache update");
+  updateStatus(Status.UNVERIFIED);
+  refresh.run();
+  if(resumed)scheduleOwnedRecovery();
+ }
+
+ private void scheduleOwnedRecovery(){
+  handler.removeCallbacks(ownedRecovery);
+  handler.postDelayed(ownedRecovery,750L);
+ }
+
+ private void recoverAlreadyOwned(){
+  if(closed||!resumed||!ownedRecoveryPending||isPremium())return;
+  // Some devices show the already-owned message before giving focus back.
+  // Wait until the user dismisses it before recreating the Billing client.
+  if(!activity.hasWindowFocus()){
+   scheduleOwnedRecovery();
+   return;
+  }
+  startRedeemPolling();
  }
 
  private void updateStatus(Status next){
@@ -572,6 +641,8 @@ final class Monetization {
 
  private void purchasesUpdated(BillingResult result,List<Purchase> purchases){
   if(closed)return;
+  final boolean returnedFromCheckout=purchaseFlowActive;
+  finishCheckout();
   if(ok(result)&&purchases!=null){
    for(Purchase purchase:purchases){
     if(!purchase.getProducts().contains(PRODUCT))continue;
@@ -580,13 +651,20 @@ final class Monetization {
      updateStatus(Status.PREMIUM);
      clearRedemption();redeemNotFound=false;retriesLeft=0;
      handler.removeCallbacks(retry);
+    }else if(purchase.getPurchaseState()==Purchase.PurchaseState.PENDING&&!isPremium()){
+     updateStatus(Status.PENDING);
     }
    }
-   connectAndCheck();
+   if(returnedFromCheckout&&!isPremium()&&redeemReturn){
+    if(resumed)startRedeemPolling();
+   }else connectAndCheck();
   }else if(result.getResponseCode()==BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED){
-   connectAndCheck();
-  }else if(result.getResponseCode()!=BillingClient.BillingResponseCode.USER_CANCELED){
-   toast(text("Aankoop niet afgerond.","Purchase not completed."));
+   onAlreadyOwned();
+  }else{
+   if(result.getResponseCode()!=BillingClient.BillingResponseCode.USER_CANCELED)
+    toast(text("Aankoop niet afgerond.","Purchase not completed."));
+   if(returnedFromCheckout&&redeemReturn&&resumed&&!isPremium())startRedeemPolling();
+   refresh.run();
   }
  }
 
@@ -614,6 +692,8 @@ final class Monetization {
   if(isPremium())return text("Premium actief","Premium active");
   if(status==Status.CHECKING)return text("Google Play controleert je aankoop…","Checking purchase with Google Play…");
   if(status==Status.PENDING)return text("Je aankoop is nog in behandeling bij Google Play.","Your purchase is pending in Google Play.");
+  if(ownedRecoveryPending)return text("Je bezit Premium al. Aankoop wordt opnieuw opgehaald…",
+   "You already own Premium. Refreshing purchase details…");
   if(status==Status.UNVERIFIED&&redeemReturn&&(redeemChecksRemaining>0||connecting||queryInFlight))
    return text("Code wordt gecontroleerd. Poging ","Checking your code. Attempt ")
     +Math.min(REDEEM_POLL_CHECKS,Math.max(1,REDEEM_POLL_CHECKS-redeemChecksRemaining))
@@ -625,24 +705,69 @@ final class Monetization {
   return text("Eenmalig · geen abonnement · ","One-time · no subscription · ")+offer.getFormattedPrice();
  }
 
+ private void finishCheckout(){
+  purchaseFlowActive=false;
+  handler.removeCallbacks(checkoutRecovery);
+ }
+
+ private void recoverReturnedCheckout(){
+  if(closed||!resumed||!purchaseFlowActive)return;
+  // Never retire the Billing client while a Play dialog still owns focus.
+  if(!activity.hasWindowFocus()){
+   handler.postDelayed(checkoutRecovery,1500L);
+   return;
+  }
+  finishCheckout();
+  if(!isPremium()&&redeemReturn)startRedeemPolling();
+  refresh.run();
+ }
+
  void purchase(){
-  if(isPremium())return;
-  if(status!=Status.FREE||!billing.isReady()||offer==null||product==null){
-   toast(text("Google Play controleert je aankoop. Probeer opnieuw.","Checking Google Play. Try again."));
-   restore();return;
+  if(closed||!resumed||!canOpenPurchase())return;
+  if(!billing.isReady()||offer==null||product==null){
+   toast(text("Google Play wordt verbonden. Probeer zo opnieuw.","Connecting to Google Play. Try again shortly."));
+   // Do not restart the verification window while product details load.
+   if(!connecting&&!queryInFlight)connectAndCheck();
+   return;
   }
   BillingFlowParams.ProductDetailsParams.Builder line=BillingFlowParams.ProductDetailsParams.newBuilder()
    .setProductDetails(product);
   if(offer.getOfferToken()!=null&&!offer.getOfferToken().isEmpty())
    line.setOfferToken(offer.getOfferToken());
-  BillingResult result=billing.launchBillingFlow(activity,BillingFlowParams.newBuilder()
-   .setProductDetailsParamsList(Collections.singletonList(line.build())).build());
-  if(result.getResponseCode()==BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED)queryPurchases();
-  else if(!ok(result))toast(text("Aankoop kon niet worden gestart.","Could not start purchase."));
+  // Suspend polling and invalidate the old query, but retain the purchase listener.
+  handler.removeCallbacks(retry);
+  handler.removeCallbacks(redeemPoll);
+  handler.removeCallbacks(ownedRecovery);
+  handler.removeCallbacks(billingTimeout);
+  ++queryGeneration;
+  queryInFlight=false;queryAgain=false;
+  redeemReturn=true;
+  redeemPollingStarted=false;
+  redeemChecksRemaining=0;
+  prefs.edit().putBoolean("awaitingRedeem",true).apply();
+  purchaseFlowActive=true;
+  try{
+   BillingResult result=billing.launchBillingFlow(activity,BillingFlowParams.newBuilder()
+    .setProductDetailsParamsList(Collections.singletonList(line.build())).build());
+   if(result.getResponseCode()==BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED)onAlreadyOwned();
+   else if(!ok(result)){
+    finishCheckout();
+    toast(text("Aankoop kon niet worden gestart.","Could not start purchase."));
+    startRedeemPolling();
+   }else if(purchaseFlowActive&&resumed){
+    handler.postDelayed(checkoutRecovery,15000L);
+   }
+  }catch(RuntimeException ex){
+   finishCheckout();
+   Log.w(TAG,"Opening Google Play checkout",ex);
+   toast(text("Aankoop kon niet worden gestart.","Could not start purchase."));
+   startRedeemPolling();
+  }
+  refresh.run();
  }
 
  void redeemCode(){
-  if(isPremium()||status==Status.PENDING)return;
+  if(isPremium()||status==Status.PENDING||purchaseFlowActive||ownedRecoveryPending)return;
   try{
    Intent intent=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://play.google.com/redeem"));
    // Persist before launching Play, even if Android kills our Activity.
@@ -666,18 +791,19 @@ final class Monetization {
  // Compatibility with old settings actions. Does not grant Premium locally.
  void checkRedeemedCode(){restore();}
  void restore(){
-  if(closed||!resumed||BuildConfig.ISOLATED_PREVIEW)return;
+  if(closed||!resumed||purchaseFlowActive||BuildConfig.ISOLATED_PREVIEW)return;
   toast(text("Aankoopcontrole gestart.","Checking your Google Play purchases."));
   handler.removeCallbacks(retry);
   retriesLeft=REDEEM_RETRY_MS.length;
-  // A deliberate retry should visibly start a new check, not queue silently
-  // behind an old request that may already be stuck.
-  if(connecting||queryInFlight)resetBillingClient();
+  // A deliberate retry starts a fresh Billing session, even when the
+  // old connection is idle. No need to close and reopen the entire app.
   if(redeemReturn){
-   startRedeemPolling();
+   if(ownedRecoveryPending)scheduleOwnedRecovery();
+   else startRedeemPolling();
    refresh.run();
    return;
   }
+  resetBillingClient();
   if(status==Status.FREE)updateStatus(Status.CHECKING);
   connectAndCheck();
   refresh.run();
