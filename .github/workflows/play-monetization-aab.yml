@@ -62,7 +62,18 @@ jobs:
           PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          gradle --no-daemon -PplayVersionCode=${{ steps.version.outputs.code }} -PenableMonetizationTestPurchases=true :app:testPlayReleaseUnitTest :app:bundlePlayRelease
+          # Retry only transient Maven rate limits; do not retry compiler/test errors.
+          build_log="$RUNNER_TEMP/play-build.log"
+          for attempt in 1 2 3; do
+            if gradle --no-daemon -PplayVersionCode=${{ steps.version.outputs.code }} -PenableMonetizationTestPurchases=true :app:testPlayReleaseUnitTest :app:bundlePlayRelease 2>&1 | tee "$build_log"; then
+              break
+            fi
+            if (( attempt == 3 )) || ! grep -q "Received status code 429" "$build_log"; then
+              exit 1
+            fi
+            echo "::warning::Maven rate limited this build; retrying dependency resolution."
+            sleep $((attempt * 15))
+          done
           bundle=app/build/outputs/bundle/playRelease/app-play-release.aab
           if [[ ! -s "$bundle" ]]; then
             echo "::error::Gradle returned success, but the signed AAB is missing: $bundle"
