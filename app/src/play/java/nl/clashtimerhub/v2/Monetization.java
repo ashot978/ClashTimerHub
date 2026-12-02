@@ -613,6 +613,12 @@ final class Monetization {
 
  private void recoverAlreadyOwned(){
   if(closed||!resumed||!ownedRecoveryPending||isPremium())return;
+  // Some devices show the already-owned message before giving focus back.
+  // Wait until the user dismisses it before recreating the Billing client.
+  if(!activity.hasWindowFocus()){
+   scheduleOwnedRecovery();
+   return;
+  }
   startRedeemPolling();
  }
 
