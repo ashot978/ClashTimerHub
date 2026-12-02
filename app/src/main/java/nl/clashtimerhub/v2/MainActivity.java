@@ -499,29 +499,26 @@ public final class MainActivity extends Activity {
     copy.addView(info);
     confirmed.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
     premium.addView(confirmed,new LinearLayout.LayoutParams(-1,-2));
-   }else if(monetization.premiumStatusPending()){
-    TextView status=label(en?"Checking Google Play…":"Google Play wordt gecontroleerd…",13);
-    status.setPadding(dp(12),dp(12),dp(8),dp(14));
-    premium.addView(status);
-   }else if(monetization.redemptionNotConfirmed()){
-    TextView status=label(monetization.statusText(),13);
-    status.setPadding(dp(12),dp(12),dp(8),dp(14));
-    premium.addView(status);
-    settingsItem(premium,"↻",en?"Check purchase again":"Aankoop opnieuw controleren",
-     en?"Refresh your Google Play purchase status":"Vernieuw je Google Play-aankoopstatus",monetization::restore);
    }else{
-    TextView free=label(en?"Free user":"Gratis gebruiker",16);
-    free.setTypeface(null,android.graphics.Typeface.BOLD);
-    free.setPadding(dp(13),dp(8),dp(8),dp(8));
-    premium.addView(free);
-    settingsItem(premium,"★",en?"Get Premium (remove ads)":"Premium kopen (geen advertenties)",
-     monetization.statusText(),monetization::purchase);
-    settingsItem(premium,"🎟",en?"Redeem code":"Code verzilveren",
-     en?"Redeem a Premium code in Google Play":"Verzilver een Premiumcode via Google Play",monetization::redeemCode);
-    settingsItem(premium,"↻",en?"Check purchase again":"Aankoop opnieuw controleren",
-     en?"Already redeemed a code or purchased Premium?":"Al een code verzilverd of Premium gekocht?",monetization::restore);
-   }
-   // Display the actual last Billing result rather than hiding it in logs.
+     boolean verifying=monetization.premiumStatusPending()||monetization.redemptionNotConfirmed();
+     TextView accountStatus=label(verifying?monetization.statusText():
+      (en?"Free user":"Gratis gebruiker"),verifying?13:16);
+     if(!verifying)accountStatus.setTypeface(null,android.graphics.Typeface.BOLD);
+     accountStatus.setPadding(dp(12),dp(12),dp(8),dp(14));
+     premium.addView(accountStatus);
+     // A normal checkout can refresh the Play purchase cache. Do not hide
+     // it for the duration of a background verification window.
+     if(monetization.canOpenPurchase()){
+      settingsItem(premium,"★",en?"Get Premium (remove ads)":"Premium kopen (geen advertenties)",
+       monetization.purchaseActionText(),monetization::purchase);
+      if(!verifying)
+       settingsItem(premium,"🎟",en?"Redeem code":"Code verzilveren",
+        en?"Redeem a Premium code in Google Play":"Verzilver een Premiumcode via Google Play",monetization::redeemCode);
+     }
+     settingsItem(premium,"↻",en?"Check purchase again":"Aankoop opnieuw controleren",
+      en?"Refresh your Google Play purchase status":"Vernieuw je Google Play-aankoopstatus",monetization::restore);
+    }
+    // Display the actual last Billing result rather than hiding it in logs.
    // No account email, purchase token or promo code is shown.
    if(!monetization.isPremium()){
     TextView diagnosis=label(monetization.billingDiagnosis(),12);
