@@ -1,12 +1,9 @@
 ### NL
-- Aankopen die Google Play als reeds aangeschaft herkent, worden automatisch opnieuw opgehaald.
-- Nieuwe Google Play-verbinding bij terugkeer na het verzilveren of handmatige aankoopcontrole.
-- Bestaande Premium-status blijft behouden bij tijdelijke fouten; activatie vereist een bevestigde aankoop.
-
-- Premium kopen blijft beschikbaar tijdens automatische aankoopcontroles; een open betaalvenster of aankoop in behandeling blokkeert dubbele aankooppogingen.
+- De knop Doorgaan is verwijderd uit het opstartscherm.
+- Advertenties worden automatisch getoond wanneer ze beschikbaar zijn.
+- Bij een mislukte advertentieaanvraag opent de app automatisch.
 
 ### EN
-- Purchases reported as already owned by Google Play are automatically retrieved again.
-- A fresh Google Play connection is established after redemption or a manual purchase check.
-- Verified Premium access is preserved during temporary errors; activation requires a confirmed purchase.
-- Checkout remains available during automatic purchase checks; duplicate checkout attempts are prevented while payment is open or pending.
+- Removed the Continue button from the startup screen.
+- Available startup ads are displayed automatically.
+- If an ad fails to load, the app opens automatically.
