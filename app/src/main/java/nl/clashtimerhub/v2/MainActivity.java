@@ -242,7 +242,7 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onNewIntent(Intent intent){
   super.onNewIntent(intent);setIntent(intent);
-  if(!initialContentReady){monetization.skipStartup();finishInitialContent();return;}
+  if(!initialContentReady)return;
   handleWidgetNavigation(intent);handleSharedJson(intent);
  }
  private void handleWidgetNavigation(Intent intent){
@@ -255,7 +255,7 @@ public final class MainActivity extends Activity {
   if(open!=null&&accounts.contains(open)){selectedAccount=open;activeTab=0;draw();}
  }
  @Override public void onBackPressed(){
-  if(!initialContentReady){monetization.skipStartup();finishInitialContent();return;}
+  if(!initialContentReady)return;
   if(activeTab==0&&!selectedAccount.isEmpty()){selectedAccount="";draw();return;}
   if(activeTab!=0){activeTab=0;selectedAccount="";draw();return;}
   super.onBackPressed();
