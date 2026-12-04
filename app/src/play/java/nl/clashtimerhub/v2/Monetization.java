@@ -9,7 +9,6 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -176,10 +175,6 @@ final class Monetization {
   subtitle.setText(text("App wordt gestart…","Starting app…"));
   subtitle.setTextColor(Color.WHITE);subtitle.setGravity(Gravity.CENTER);
   screen.addView(subtitle);
-  Button skip=new Button(activity);
-  skip.setText(text("Doorgaan","Continue"));
-  skip.setOnClickListener(v->skipStartup());
-  screen.addView(skip);
   return screen;
  }
 
@@ -261,8 +256,6 @@ final class Monetization {
   prepareConsent();
   maybeShowAd();
  }
-
- void skipStartup(){if(!adShowing&&!consentShowing)finish();}
 
  private void finish(){
   handler.removeCallbacks(timeout);
