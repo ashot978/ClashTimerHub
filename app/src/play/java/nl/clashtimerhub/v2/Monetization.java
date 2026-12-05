@@ -53,7 +53,7 @@ import java.util.Set;
 final class Monetization {
  private static final String TAG="ClashPremium";
  private static final String PRODUCT="remove_ads";
- private static final String TEST_APP_OPEN="ca-app-pub-3940256099942544/9257395921";
+ private static final String APP_OPEN_AD_UNIT="ca-app-pub-8580293469975684/8157242799";
  private static final long STARTUP_TIMEOUT_MS=6500L;
  // Bound each Billing operation independently of the ad/startup overlay.
  private static final long BILLING_TIMEOUT_MS=8000L;
@@ -305,7 +305,7 @@ final class Monetization {
   adRequested=true;
   new Thread(()->MobileAds.initialize(activity.getApplicationContext(),ignored->onMain(()->{
    if(!mayShowAd())return;
-   AppOpenAd.load(activity,TEST_APP_OPEN,new AdRequest.Builder().build(),
+   AppOpenAd.load(activity,APP_OPEN_AD_UNIT,new AdRequest.Builder().build(),
     new AppOpenAd.AppOpenAdLoadCallback(){
      @Override public void onAdLoaded(AppOpenAd ad){onMain(()->{
       if(!mayShowAd())return;
