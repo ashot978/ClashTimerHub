@@ -103,5 +103,6 @@ jobs:
           path: |
             ClashTimerHub-Play-${{ steps.version.outputs.code }}-monetization-test.aab
             app/build/outputs/mapping/playRelease/mapping.txt
+            docs/play-console-release-notes-1.0.0-rc.1.txt
           if-no-files-found: error
           retention-days: 30
