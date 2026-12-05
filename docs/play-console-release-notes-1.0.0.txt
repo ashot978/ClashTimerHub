@@ -1,0 +1,90 @@
+<en-US>
+• Removed the Premium code redemption option from Settings.
+• Premium purchases and purchase checks remain available.
+• Existing Premium purchases and redeemed codes remain valid.
+</en-US>
+<nl-NL>
+• De optie om Premiumcodes te verzilveren is verwijderd uit Instellingen.
+• Premium kopen en aankopen controleren blijven beschikbaar.
+• Bestaande Premium-aankopen en verzilverde codes blijven geldig.
+</nl-NL>
+<de-DE>
+• Die Option zum Einlösen von Premium-Codes wurde entfernt.
+• Premium-Käufe und Kaufprüfungen bleiben verfügbar.
+• Bestehende Premium-Käufe und eingelöste Codes bleiben gültig.
+</de-DE>
+<fr-FR>
+• L'option d'utilisation des codes Premium a été supprimée.
+• Les achats Premium et leur vérification restent disponibles.
+• Les achats Premium et les codes déjà utilisés restent valides.
+</fr-FR>
+<es-ES>
+• Se eliminó la opción para canjear códigos Premium.
+• Las compras Premium y su verificación siguen disponibles.
+• Las compras Premium y los códigos ya canjeados siguen siendo válidos.
+</es-ES>
+<it-IT>
+• Rimossa l'opzione per riscattare i codici Premium.
+• Gli acquisti Premium e la relativa verifica restano disponibili.
+• Gli acquisti Premium e i codici già riscattati restano validi.
+</it-IT>
+<pt-BR>
+• Removida a opção de resgatar códigos Premium.
+• As compras Premium e a verificação de compras continuam disponíveis.
+• As compras Premium e os códigos já resgatados continuam válidos.
+</pt-BR>
+<pt-PT>
+• Removida a opção de utilizar códigos Premium.
+• As compras Premium e a verificação de compras continuam disponíveis.
+• As compras Premium e os códigos já utilizados continuam válidos.
+</pt-PT>
+<pl-PL>
+• Usunięto opcję realizacji kodów Premium.
+• Zakupy Premium i sprawdzanie zakupów pozostają dostępne.
+• Wcześniejsze zakupy Premium i wykorzystane kody pozostają ważne.
+</pl-PL>
+<tr-TR>
+• Premium kodlarını kullanma seçeneği kaldırıldı.
+• Premium satın alma ve satın alma kontrolü kullanılmaya devam ediyor.
+• Mevcut Premium satın alımları ve kullanılan kodlar geçerliliğini koruyor.
+</tr-TR>
+<ja-JP>
+• Premiumコードの引き換えオプションを削除しました。
+• Premiumの購入と購入状況の確認は引き続き利用できます。
+• 既存のPremium購入と引き換え済みコードは引き続き有効です。
+</ja-JP>
+<ko-KR>
+• Premium 코드 등록 옵션을 제거했습니다.
+• Premium 구매 및 구매 확인 기능은 계속 사용할 수 있습니다.
+• 기존 Premium 구매 및 등록된 코드는 계속 유효합니다.
+</ko-KR>
+<zh-CN>
+• 移除了 Premium 兑换码选项。
+• Premium 购买和购买验证功能仍然可用。
+• 现有的 Premium 购买和已兑换的代码仍然有效。
+</zh-CN>
+<hi-IN>
+• Premium कोड रिडीम करने का विकल्प हटा दिया गया है।
+• Premium खरीदारी और खरीदारी की जाँच उपलब्ध रहेगी।
+• मौजूदा Premium खरीदारी और रिडीम किए गए कोड मान्य रहेंगे।
+</hi-IN>
+<sv-SE>
+• Alternativet för att lösa in Premium-koder har tagits bort.
+• Premium-köp och köpverifiering är fortfarande tillgängliga.
+• Befintliga Premium-köp och inlösta koder förblir giltiga.
+</sv-SE>
+<da-DK>
+• Muligheden for at indløse Premium-koder er fjernet.
+• Premium-køb og kontrol af køb er stadig tilgængelige.
+• Eksisterende Premium-køb og indløste koder forbliver gyldige.
+</da-DK>
+<fi-FI>
+• Premium-koodien lunastusvaihtoehto on poistettu.
+• Premium-ostot ja ostojen tarkistus ovat edelleen käytettävissä.
+• Aiemmat Premium-ostot ja lunastetut koodit pysyvät voimassa.
+</fi-FI>
+<cs-CZ>
+• Možnost uplatnění Premium kódů byla odstraněna.
+• Nákupy Premium a kontrola nákupů zůstávají dostupné.
+• Stávající nákupy Premium a uplatněné kódy zůstávají platné.
+</cs-CZ>
