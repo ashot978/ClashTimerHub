@@ -454,7 +454,7 @@ public final class MainActivity extends Activity {
    boolean en=I18n.english(this);
    LinearLayout premium=settingsSection(left,en?"★  ACCOUNT":"★  ACCOUNT","");
    if(monetization.isPremium()){
-    // Informational status only: no purchase / redeem action for Premium accounts.
+    // Informational status only: no purchase action for Premium accounts.
     LinearLayout confirmed=new LinearLayout(this);
     confirmed.setOrientation(LinearLayout.HORIZONTAL);
     confirmed.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -511,9 +511,6 @@ public final class MainActivity extends Activity {
      if(monetization.canOpenPurchase()){
       settingsItem(premium,"★",en?"Get Premium (remove ads)":"Premium kopen (geen advertenties)",
        monetization.purchaseActionText(),monetization::purchase);
-      if(!verifying)
-       settingsItem(premium,"🎟",en?"Redeem code":"Code verzilveren",
-        en?"Redeem a Premium code in Google Play":"Verzilver een Premiumcode via Google Play",monetization::redeemCode);
      }
      settingsItem(premium,"↻",en?"Check purchase again":"Aankoop opnieuw controleren",
       en?"Refresh your Google Play purchase status":"Vernieuw je Google Play-aankoopstatus",monetization::restore);
@@ -526,7 +523,7 @@ public final class MainActivity extends Activity {
     diagnosis.setTextIsSelectable(true);
     premium.addView(diagnosis);
    }
-   // Play purchases and redeemed codes are restored automatically on resume.
+   // Play purchases, including previously redeemed codes, are restored automatically on resume.
    if(monetization.privacyOptionsRequired())
     settingsItem(premium,"ⓘ",en?"Ad privacy choices":"Privacykeuzes voor advertenties",
      en?"Manage your consent":"Beheer je toestemming",monetization::showPrivacyOptions);
