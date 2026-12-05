@@ -1,9 +1,9 @@
 ### NL
-- De knop Doorgaan is verwijderd uit het opstartscherm.
-- Advertenties worden automatisch getoond wanneer ze beschikbaar zijn.
-- Bij een mislukte advertentieaanvraag opent de app automatisch.
+- De optie om Premiumcodes te verzilveren is verwijderd uit Instellingen.
+- Premium kopen en aankopen opnieuw controleren blijven beschikbaar.
+- Bestaande Premium-aankopen en verzilverde codes blijven geldig.
 
 ### EN
-- Removed the Continue button from the startup screen.
-- Available startup ads are displayed automatically.
-- If an ad fails to load, the app opens automatically.
+- Removed the Premium code redemption option from Settings.
+- Premium purchase and purchase verification remain available.
+- Existing Premium purchases and redeemed codes remain valid.
