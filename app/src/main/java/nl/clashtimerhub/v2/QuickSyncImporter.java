@@ -10,7 +10,7 @@ public final class QuickSyncImporter {
  // Import Guardians alongside building and hero upgrades; entries without a timer are ignored.
  static final String[] TIMER_SECTIONS={"buildings","heroes","units","spells","siege_machines","squads","pets","traps","guardians"};
  private QuickSyncImporter(){}
- public static String importJson(Context context,String raw)throws Exception{
+ public static synchronized String importJson(Context context,String raw)throws Exception{
   if(raw==null||raw.length()>10000000)throw new IllegalArgumentException("Klembord is leeg of te groot");
   int start=raw.indexOf('{'),end=raw.lastIndexOf('}');
   if(start<0||end<=start)throw new IllegalArgumentException("Geen JSON gevonden");
@@ -235,6 +235,14 @@ public final class QuickSyncImporter {
   // duration when provided, and do not infer snacks from an absent field.
   String snackBoost=MagicSnackTracker.mergedFromExport(prefs,json,account,timestamp,now);
   if(snackBoost!=null)editor.putString(MagicSnackTracker.KEY,snackBoost);
+  // One shared Clock Tower timeline for the free boost and potions.
+  // Never interpret cooldown as accelerated time or replay a previously imported export.
+  // Levels and raw building upgrade metadata come from the same export.
+  // Never interpret the regular sync as a Gem Mine collection.
+  String builderBase=BuilderBaseSyncState.mergedFromExport(prefs,json,account,timestamp);
+  if(builderBase!=null)editor.putString(BuilderBaseSyncState.KEY,builderBase);
+  String clockTower=ClockTowerTracker.mergedFromExport(prefs,json,account,timestamp);
+  if(clockTower!=null)editor.putString(ClockTowerTracker.KEY,clockTower);
   String extras=SyncExtras.merged(prefs,json,account,timestamp);
   if(extras!=null)editor.putString(SyncExtras.KEY,extras);
   if(!editor.commit())throw new IllegalStateException("Opslaan mislukt");

@@ -32,6 +32,13 @@ final class AllTimersWidgetSettings {
   for(String item:DEFAULT)if(!saved.contains(item))saved.add(item);
   return saved.toArray(new String[0]);
  }
+ static boolean shown(Context ctx,int id,String category){
+  String field="helpers".equals(category)?"helpers":"show_"+category;
+  return preferences(ctx).getBoolean(key(field,id),true);
+ }
+ static boolean[] visibility(Context ctx,int id){
+  return new boolean[]{shown(ctx,id,BUILDERS),shown(ctx,id,LAB),shown(ctx,id,PETS),shown(ctx,id,"helpers")};
+ }
  static int sort(Context ctx,int id){
   int mode=preferences(ctx).getInt(key("sort",id),NEXT_BUILDER);
   return mode>=NEXT_BUILDER&&mode<=MANUAL?mode:NEXT_BUILDER;
@@ -81,7 +88,10 @@ final class AllTimersWidgetSettings {
  }
  /** A ready helper counts as one actionable slot, just like an unacknowledged upgrade. */
  static int actionableCount(AllTimersTestData.Account a,boolean includeHelpers){
-  return a.ready+a.labReady+a.petReady+(includeHelpers?a.helperReady:0);
+  return actionableCount(a,new boolean[]{true,true,true,includeHelpers});
+ }
+ static int actionableCount(AllTimersTestData.Account a,boolean[] shown){
+  return (shown[0]?a.ready:0)+(shown[1]?a.labReady:0)+(shown[2]?a.petReady:0)+(shown[3]?a.helperReady:0);
  }
  static ArrayList<AllTimersTestData.Account> visibleAccounts(Context ctx,int widgetId,
     AllTimersTestData.Snapshot snapshot){
@@ -98,15 +108,15 @@ final class AllTimersWidgetSettings {
   for(int i=0;i<manual.size();i++)ranks.put(manual.get(i),i);
   int mode=sort(ctx,widgetId);
   // A hidden helper section must not unexpectedly reorder accounts.
-  boolean includeHelpers=preferences(ctx).getBoolean(key("helpers",widgetId),true);
+  boolean[] shown=visibility(ctx,widgetId);
   Collections.sort(out,(a,b)->{
    if(mode==NEXT_BUILDER){
-    int aPending=actionableCount(a,includeHelpers);
-    int bPending=actionableCount(b,includeHelpers);
+    int aPending=actionableCount(a,shown);
+    int bPending=actionableCount(b,shown);
     if((aPending>0)!=(bPending>0))return aPending>0?-1:1;
     if(aPending>0&&bPending>0&&aPending!=bPending)
      return Integer.compare(bPending,aPending);
-    int c=Long.compare(a.builderAt,b.builderAt);
+    int c=shown[0]?Long.compare(a.builderAt,b.builderAt):0;
     if(c!=0)return c;
    }else if(mode==NAME){
     int c=AppData.displayName(ctx,a.key).compareToIgnoreCase(AppData.displayName(ctx,b.key));
@@ -125,7 +135,7 @@ final class AllTimersWidgetSettings {
  }
  static void delete(Context ctx,int id){
   SharedPreferences.Editor e=preferences(ctx).edit();
-  for(String field:new String[]{"columns","sort","rowLines","topCategory","liveCountdowns","all","selected","accountsOrder","helpers"})
+  for(String field:new String[]{"columns","sort","rowLines","topCategory","liveCountdowns","all","selected","accountsOrder","helpers","show_builders","show_lab","show_pets"})
    e.remove(key(field,id));
   e.apply();
  }

@@ -38,6 +38,7 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
   long source=intent.getLongExtra("sourceFinish",0L),finish=intent.getLongExtra("finish",0L);
   int pos=intent.getIntExtra("row",-1);
   if(ac==null||cat==null||id==null||name==null||source<=0||finish<=0)return;
+  if(!CategoryNotificationSettings.enabled(prefs,cat))return;
   long now=System.currentTimeMillis();
   if(!early&&now+60000L<finish)return;
   if(early&&(now+60000L<finish-lead*60000L||now>=finish))return;

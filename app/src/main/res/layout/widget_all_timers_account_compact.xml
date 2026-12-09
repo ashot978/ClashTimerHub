@@ -15,7 +15,7 @@
   android:layout_height="match_parent" android:gravity="left|center_vertical"
   android:text="0✓ 7⚒" android:textColor="#8BE3AD"
   android:textSize="9sp" android:singleLine="true"/>
- <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+ <FrameLayout android:id="@+id/all_account_helpers_frame" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
  <TextView android:id="@+id/all_account_helpers"
   android:layout_width="wrap_content"
   android:layout_height="wrap_content" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingTop="1dp" android:paddingBottom="1dp"

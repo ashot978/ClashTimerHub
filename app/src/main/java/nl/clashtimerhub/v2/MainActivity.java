@@ -1041,6 +1041,18 @@ public final class MainActivity extends Activity {
   CheckBox completed=new CheckBox(this);
   completed.setText(t("Melding zodra upgrade klaar is"));completed.setChecked(prefs.getBoolean("notifyOnFinish",true));
   panel.addView(completed);
+  panel.addView(label(I18n.english(this)?"Home Village – notifications":"Home Village – meldingen",14));
+  final LinkedHashMap<String,CheckBox> categoryChecks=new LinkedHashMap<>();
+  final String[] notificationCategories={CategoryNotificationSettings.HOME_BUILDERS,
+    CategoryNotificationSettings.HOME_RESEARCH,CategoryNotificationSettings.HOME_PETS};
+  final String[] notificationNames=I18n.english(this)?
+    new String[]{"Builders","Research","Pets"}:new String[]{"Bouwers","Onderzoek","Pets"};
+  for(int n=0;n<notificationCategories.length;n++){
+   String key=notificationCategories[n];
+   CheckBox categoryCheck=new CheckBox(this);categoryCheck.setText(notificationNames[n]);
+   categoryCheck.setChecked(CategoryNotificationSettings.enabled(prefs,key));
+   panel.addView(categoryCheck);categoryChecks.put(key,categoryCheck);
+  }
   panel.addView(label("Waarschuw mij zoveel minuten vooraf (0 = uit)",13));
   EditText lead=new EditText(this);
   lead.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);lead.setSingleLine(true);
@@ -1065,9 +1077,12 @@ public final class MainActivity extends Activity {
     int minutes=15;
     try{minutes=Integer.parseInt(lead.getText().toString().trim());}catch(Exception ignored){}
     minutes=Math.max(0,Math.min(10080,minutes));
-    prefs.edit().putBoolean("notifyEnabled",enabled.isChecked())
+    android.content.SharedPreferences.Editor settings=prefs.edit().putBoolean("notifyEnabled",enabled.isChecked())
      .putBoolean("notifyOnFinish",completed.isChecked())
-     .putInt("notifyLeadMinutes",minutes).apply();
+     .putInt("notifyLeadMinutes",minutes);
+    for(Map.Entry<String,CheckBox> entry:categoryChecks.entrySet())
+     settings.putBoolean(CategoryNotificationSettings.key(entry.getKey()),entry.getValue().isChecked());
+    settings.apply();
     TimerWidget.schedule(this);toast(t("Meldingen opgeslagen"));
    })
    .setNeutralButton(t("Android-instellingen"),(d,w)->{
@@ -1139,6 +1154,12 @@ public final class MainActivity extends Activity {
   edit.putBoolean("notifyEnabled",preferences.optBoolean("notifyEnabled",true));
   edit.putBoolean("notifyOnFinish",preferences.optBoolean("notifyOnFinish",true));
   edit.putInt("notifyLeadMinutes",Math.max(0,Math.min(10080,preferences.optInt("notifyLeadMinutes",15))));
+  JSONObject categorySettings=preferences.optJSONObject("notificationCategories");
+  if(categorySettings!=null){
+   for(String[] group:new String[][]{CategoryNotificationSettings.HOME,CategoryNotificationSettings.BUILDER_BASE})
+    for(String category:group)if(categorySettings.has(category))
+     edit.putBoolean(CategoryNotificationSettings.key(category),categorySettings.optBoolean(category,CategoryNotificationSettings.defaultEnabled(category)));
+  }
    edit.apply();
  }
  private void restoreWidgetSettings(JSONArray widgets){
@@ -1164,6 +1185,12 @@ public final class MainActivity extends Activity {
    edit.putBoolean("pet_"+widgetId,entry.optBoolean("pet",true));
    edit.putBoolean("helpers_"+widgetId,entry.optBoolean("helpers",true));
    edit.putString("account_"+widgetId,entry.optString("account",""));
+   JSONObject visibility=entry.optJSONObject("allTimersVisibility");
+   if(visibility!=null){
+    for(String category:new String[]{"builders","lab","pets","helpers"})if(visibility.has(category))
+     edit.putBoolean(AllTimersWidgetSettings.key("helpers".equals(category)?"helpers":"show_"+category,widgetId),
+      visibility.optBoolean(category,true));
+   }
   }
   edit.apply();
   TimerWidget.update(this);
