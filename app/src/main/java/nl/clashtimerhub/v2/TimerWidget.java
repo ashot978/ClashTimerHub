@@ -163,6 +163,7 @@ public class TimerWidget extends AppWidgetProvider {
     String id=row.optString("id","row-"+i);
     long original=row.optLong("finish",0L);
     if(ac.isEmpty()||original<=0)continue;
+    if(!CategoryNotificationSettings.enabled(prefs,cat))continue;
     long finish=UpgradeForecast.finish(ctx,row);
     for(int kind=0;kind<2;kind++){
      cancelLegacy(ctx,mgr,id,kind);

@@ -27,7 +27,7 @@ public final class AllTimersConfigActivity extends Activity {
  private LinearLayout accountRows,columnRows;
  private RadioButton all,custom;
  private Spinner sorter,rowLines,topCategory;
- private CheckBox helpers,liveCountdowns;
+ private CheckBox helpers,liveCountdowns,showBuilders,showLab,showPets;
  private String tr(String nl,String en){return english?en:nl;}
  private int dp(int value){return (int)(value*getResources().getDisplayMetrics().density+.5f);}
  private TextView text(String t,int size,int color){
@@ -137,6 +137,12 @@ public final class AllTimersConfigActivity extends Activity {
   heading(content,tr("Extra instellingen","More settings"),
    tr("Groen = versneld, goud = normaal, ✓ = handmatig MAX.",
       "Green = boosted, gold = normal, ✓ = manually marked MAX."));
+  heading(content,tr("Zichtbare categorieën","Visible categories"),
+   tr("Verberg een categorie zonder meldingen of andere widgets te wijzigen.",
+      "Hide a category without changing notifications or other widgets."));
+  showBuilders=visibilityBox(content,tr("Bouwers tonen","Show builders"),AllTimersWidgetSettings.BUILDERS);
+  showLab=visibilityBox(content,tr("Onderzoek tonen","Show research"),AllTimersWidgetSettings.LAB);
+  showPets=visibilityBox(content,tr("Pets tonen","Show pets"),AllTimersWidgetSettings.PETS);
   helpers=new CheckBox(this);helpers.setText(tr("Helpers tonen","Show helpers"));
   helpers.setTextColor(Color.WHITE);
   helpers.setChecked(prefs.getBoolean(AllTimersWidgetSettings.key("helpers",widgetId),true));
@@ -172,6 +178,11 @@ public final class AllTimersConfigActivity extends Activity {
    root.requestApplyInsets();
   }
   save.setOnClickListener(v->save());
+ }
+ private CheckBox visibilityBox(LinearLayout parent,String name,String category){
+  CheckBox box=new CheckBox(this);box.setText(name);box.setTextColor(Color.WHITE);
+  box.setChecked(AllTimersWidgetSettings.shown(this,widgetId,category));parent.addView(box);
+  return box;
  }
  private void drawColumns(){
   columnRows.removeAllViews();
@@ -219,6 +230,10 @@ public final class AllTimersConfigActivity extends Activity {
    Toast.makeText(this,tr("Synchroniseer eerst een account","Sync an account first"),Toast.LENGTH_LONG).show();
    return;
   }
+  if(!showBuilders.isChecked()&&!showLab.isChecked()&&!showPets.isChecked()&&!helpers.isChecked()){
+   Toast.makeText(this,tr("Selecteer minstens één categorie","Select at least one category"),Toast.LENGTH_LONG).show();
+   return;
+  }
   JSONArray selectedAccounts=new JSONArray();
   for(Map.Entry<String,CheckBox> e:selected.entrySet())
    if(e.getValue().isChecked())selectedAccounts.put(e.getKey());
@@ -236,6 +251,9 @@ public final class AllTimersConfigActivity extends Activity {
    .putBoolean(AllTimersWidgetSettings.key("all",widgetId),all.isChecked())
    .putString(AllTimersWidgetSettings.key("selected",widgetId),selectedAccounts.toString())
    .putString(AllTimersWidgetSettings.key("accountsOrder",widgetId),new JSONArray(manualAccounts).toString())
+   .putBoolean(AllTimersWidgetSettings.key("show_builders",widgetId),showBuilders.isChecked())
+   .putBoolean(AllTimersWidgetSettings.key("show_lab",widgetId),showLab.isChecked())
+   .putBoolean(AllTimersWidgetSettings.key("show_pets",widgetId),showPets.isChecked())
    .putBoolean(AllTimersWidgetSettings.key("helpers",widgetId),helpers.isChecked())
    .putBoolean(AllTimersWidgetSettings.key("liveCountdowns",widgetId),liveCountdowns.isChecked()).apply();
   LiveWidgetService.reconcile(this);

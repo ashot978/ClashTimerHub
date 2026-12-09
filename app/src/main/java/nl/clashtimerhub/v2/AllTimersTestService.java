@@ -86,16 +86,21 @@ public final class AllTimersTestService extends RemoteViewsService {
    RemoteViews rv=new RemoteViews(ctx.getPackageName(),layout);
    rv.setTextViewText(R.id.all_account_name,AppData.displayName(ctx,a.key));
    rv.setTextViewText(R.id.all_account_builders,a.ready+"✓ "+a.builders+"⚒");
-   boolean helpers=AllTimersWidgetSettings.preferences(ctx).getBoolean(
-    AllTimersWidgetSettings.key("helpers",widgetId),true);
+   boolean[] visible=AllTimersWidgetSettings.visibility(ctx,widgetId);
+   boolean helpers=visible[3];
+   rv.setViewVisibility(R.id.all_account_builders,visible[0]?View.VISIBLE:View.GONE);
+   rv.setViewVisibility(R.id.all_account_helpers_frame,helpers?View.VISIBLE:View.GONE);
    rv.setTextViewText(R.id.all_account_helpers,
     helpers&&!a.helpers.isEmpty()?a.helpers:"");
    rv.setTextColor(R.id.all_account_helpers,GOLD);
    // One winner across every visible account and timer type, regardless of row/column order.
-   NextTimerHighlight.Selection highlight=NextTimerHighlight.find(accounts,helpers,now);
+   NextTimerHighlight.Selection highlight=NextTimerHighlight.find(accounts,visible,now);
    setTimerOutline(rv,R.id.all_account_helpers,
     helpers&&highlight!=null&&highlight.matches(a.key,NextTimerHighlight.HELPERS,a.helperNext));
    for(int slot=0;slot<3;slot++){
+    boolean shown=AllTimersWidgetSettings.shown(ctx,widgetId,columns[slot]);
+    rv.setViewVisibility(GROUPS[slot],shown?View.VISIBLE:View.GONE);
+    if(!shown){rv.setChronometer(CLOCKS[slot],SystemClock.elapsedRealtime(),null,false);continue;}
     renderSlot(rv,slot,columns[slot],a,now,highlight);
     // Every point in the row opens the same account, never a potion editor.
     rv.setOnClickFillInIntent(GROUPS[slot],new Intent().putExtra("account",a.key));

@@ -73,6 +73,10 @@ final class DriveBackupManager {
   preferences.put("notifyEnabled",p.getBoolean("notifyEnabled",true));
   preferences.put("notifyOnFinish",p.getBoolean("notifyOnFinish",true));
   preferences.put("notifyLeadMinutes",p.getInt("notifyLeadMinutes",15));
+  JSONObject categorySettings=new JSONObject();
+  for(String[] group:new String[][]{CategoryNotificationSettings.HOME,CategoryNotificationSettings.BUILDER_BASE})
+   for(String category:group)categorySettings.put(category,CategoryNotificationSettings.enabled(p,category));
+  preferences.put("notificationCategories",categorySettings);
    data.put("preferences",preferences);
   JSONArray widgets=new JSONArray();
   SharedPreferences wp=context.getSharedPreferences("WidgetPreferences",Context.MODE_PRIVATE);
@@ -92,6 +96,10 @@ final class DriveBackupManager {
    entry.put("helpers",wp.getBoolean("helpers_"+id,true));
    entry.put("bg",wp.getInt("bg_"+id,0));
    entry.put("account",wp.getString("account_"+id,""));
+   JSONObject visibility=new JSONObject();
+   for(String category:new String[]{"builders","lab","pets","helpers"})
+    visibility.put(category,AllTimersWidgetSettings.shown(context,id,category));
+   entry.put("allTimersVisibility",visibility);
    widgets.put(entry);
   }
   data.put("widgets",widgets);

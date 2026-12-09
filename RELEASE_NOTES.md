@@ -1,7 +1,7 @@
 ### NL
-- Swipe links of rechts tussen Overzicht, Tijdlijn en Instellingen.
-- De menuknoppen blijven beschikbaar en verticaal scrollen blijft werken.
+- Kies per Alle timers-widget welke Home Village-categorieën je ziet.
+- Stel meldingen voor bouwers, onderzoek en pets afzonderlijk in.
 
 ### EN
-- Swipe left or right between Overview, Timeline and Settings.
-- The menu buttons remain available, and vertical scrolling still works.
+- Choose which Home Village categories appear in each All Timers widget.
+- Configure builder, research and pet notifications separately.
