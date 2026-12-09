@@ -235,6 +235,10 @@ public final class QuickSyncImporter {
   // duration when provided, and do not infer snacks from an absent field.
   String snackBoost=MagicSnackTracker.mergedFromExport(prefs,json,account,timestamp,now);
   if(snackBoost!=null)editor.putString(MagicSnackTracker.KEY,snackBoost);
+  // One shared Clock Tower timeline for the free boost and potions.
+  // Never interpret cooldown as accelerated time or replay a previously imported export.
+  String clockTower=ClockTowerTracker.mergedFromExport(prefs,json,account,timestamp);
+  if(clockTower!=null)editor.putString(ClockTowerTracker.KEY,clockTower);
   String extras=SyncExtras.merged(prefs,json,account,timestamp);
   if(extras!=null)editor.putString(SyncExtras.KEY,extras);
   if(!editor.commit())throw new IllegalStateException("Opslaan mislukt");
