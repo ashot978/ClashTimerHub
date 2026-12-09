@@ -52,6 +52,15 @@ public class ClockTowerForecastTest {
   assertEquals(T+6*M,ClockTowerForecast.finishAt(T,H,Arrays.asList(a),Collections.emptyList()));
   assertEquals(T+32*M+40*M,ClockTowerForecast.finishAt(T,6*H,Arrays.asList(a),Collections.emptyList()));
  }
+ @Test public void observedCooldownCanBeDisplayedWithoutOptionalBoostField(){
+  ClockTowerForecast.State a=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,-1,20*H);
+  assertEquals(T+20*H,ClockTowerForecast.nextKnownReady(a));
+  assertTrue(a.intervals.isEmpty());
+ }
+ @Test public void zeroCooldownWithoutActiveFieldIsNotProofOfReady(){
+  ClockTowerForecast.State a=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,-1,0);
+  assertEquals(ClockTowerForecast.UNKNOWN,ClockTowerForecast.nextKnownReady(a));
+ }
  @Test public void noReadinessWhenCooldownUnknown(){
   ClockTowerForecast.State a=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,30*M,-1);
   assertEquals(ClockTowerForecast.UNKNOWN,ClockTowerForecast.nextKnownReady(a));

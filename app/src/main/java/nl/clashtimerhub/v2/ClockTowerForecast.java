@@ -85,11 +85,16 @@ final class ClockTowerForecast {
  }
 
  /** A free boost is not available during a running boost or an active cooldown.
-  * Unknown cooldown must not be interpreted as ready. This is a lower bound
+  * Unknown cooldown must not be interpreted as ready. A positive cooldown
+  * can be displayed on its own. This is a lower bound
   * only; the precise post-potion cooldown behavior needs live-export validation.
   */
  static long nextKnownReady(State state){
-  if(state.cooldownEnd<0||state.boostEnd<0)return UNKNOWN;
+  if(state.cooldownEnd<0)return UNKNOWN;
+  // A positive observed cooldown is useful even if the optional active
+  // boost key was absent. Its expiry is a lower bound, not proof of readiness.
+  if(state.boostEnd<0)
+   return state.cooldownEnd>state.observedAt?state.cooldownEnd:UNKNOWN;
   return Math.max(state.cooldownEnd,state.boostEnd);
  }
 
