@@ -1,0 +1,126 @@
+<en-US>
+• Builder Base builders and research timers now sync.
+• Clock Tower boost and cooldown tracking avoids double counting.
+• Estimated Gem Mine count and fill timer, with a collection shortcut per account.
+• Eight customizable widget categories, three presets and a combined two-row view.
+• Independent notifications for all eight categories.
+</en-US>
+<nl-NL>
+• Builder Base-bouwers en onderzoek worden gesynchroniseerd.
+• Clock Tower-boosts en cooldowns worden bijgehouden zonder dubbeltelling.
+• Geschatte Gem Mine-telling en vultimer, met een ophaalknop per account.
+• Acht instelbare widgetcategorieën, drie snelkeuzes en een gecombineerde weergave in twee rijen.
+• Afzonderlijke meldingen voor alle acht categorieën.
+</nl-NL>
+<de-DE>
+• Synchronisierung von Bauarbeitern und Forschung der Bauarbeiterbasis.
+• Clock Tower-Boosts und Abklingzeiten ohne doppelte Anrechnung.
+• Geschätzter Edelsteinbestand und Fülltimer mit Abholfunktion pro Konto.
+• Acht Widget-Kategorien, drei Schnelloptionen und eine kombinierte Ansicht in zwei Zeilen.
+• Separate Benachrichtigungen für alle acht Kategorien.
+</de-DE>
+<fr-FR>
+• Synchronisation des ouvriers et des recherches de la base des ouvriers.
+• Suivi des boosts et des délais de la tour de l'horloge sans double comptage.
+• Estimation des gemmes et du temps de remplissage, avec un raccourci de collecte par compte.
+• Huit catégories de widgets, trois préréglages et une vue combinée sur deux lignes.
+• Notifications indépendantes pour les huit catégories.
+</fr-FR>
+<es-ES>
+• Sincronización de constructores e investigaciones de la base del constructor.
+• Seguimiento de aceleraciones y recargas de la torre del reloj sin duplicarlas.
+• Estimación de gemas y tiempo de llenado, con un acceso de recogida por cuenta.
+• Ocho categorías de widget, tres ajustes rápidos y una vista combinada de dos filas.
+• Notificaciones independientes para las ocho categorías.
+</es-ES>
+<it-IT>
+• Sincronizzazione di costruttori e ricerche della base del costruttore.
+• Monitoraggio dei potenziamenti e dei tempi di ricarica della torre dell'orologio senza doppi conteggi.
+• Stima delle gemme e del tempo di riempimento, con raccolta rapida per account.
+• Otto categorie del widget, tre preset e vista combinata su due righe.
+• Notifiche indipendenti per tutte le otto categorie.
+</it-IT>
+<pt-BR>
+• Sincronização dos construtores e pesquisas da base do construtor.
+• Controle de acelerações e recargas da torre do relógio sem contagem dupla.
+• Estimativa de gemas e tempo de enchimento, com atalho de coleta por conta.
+• Oito categorias de widget, três predefinições e visualização combinada em duas linhas.
+• Notificações independentes para as oito categorias.
+</pt-BR>
+<pt-PT>
+• Sincronização dos construtores e investigações da base do construtor.
+• Registo das acelerações e dos tempos de recarga da torre do relógio sem duplicação.
+• Estimativa de gemas e tempo de enchimento, com atalho de recolha por conta.
+• Oito categorias de widget, três predefinições e vista combinada em duas linhas.
+• Notificações independentes para as oito categorias.
+</pt-PT>
+<pl-PL>
+• Synchronizacja budowniczych i badań w bazie budowniczego.
+• Śledzenie przyspieszeń i czasu odnowienia wieży zegarowej bez podwójnego naliczania.
+• Szacowana liczba klejnotów i czas zapełnienia kopalni ze skrótem odbioru dla każdego konta.
+• Osiem kategorii widżetu, trzy ustawienia wstępne i wspólny widok w dwóch wierszach.
+• Osobne powiadomienia dla wszystkich ośmiu kategorii.
+</pl-PL>
+<tr-TR>
+• İnşaatçı Üssü inşaatçıları ve araştırma süreleri eşitleniyor.
+• Saat Kulesi hızlandırmaları ve bekleme süreleri çift sayım olmadan takip ediliyor.
+• Hesaba özel toplama kısayolu ile tahmini mücevher sayısı ve dolum süresi.
+• Sekiz widget kategorisi, üç hazır seçim ve iki satırlı birleşik görünüm.
+• Sekiz kategorinin tamamı için bağımsız bildirimler.
+</tr-TR>
+<ja-JP>
+• 大工の拠点の大工と研究タイマーの同期に対応。
+• 時計塔のブーストとクールダウンを重複なく追跡。
+• アカウント別の回収ショートカット付きエメラルド鉱山の推定個数と満杯タイマー。
+• 8種類のウィジェット項目、3つのプリセット、2行の統合表示。
+• 8項目すべての通知を個別に設定可能。
+</ja-JP>
+<ko-KR>
+• 장인 기지의 장인 및 연구 타이머 동기화.
+• 시계탑 부스트와 재사용 대기시간을 중복 계산 없이 추적.
+• 계정별 수집 바로가기와 예상 보석 수 및 광산 충전 시간.
+• 위젯 항목 8개, 프리셋 3개 및 2줄 통합 보기.
+• 8개 항목의 알림을 개별 설정 가능.
+</ko-KR>
+<zh-CN>
+• 支持同步建筑大师基地的建筑工人和研究计时器。
+• 跟踪时光钟楼加速和冷却时间，避免重复计算。
+• 估算宝石矿井的宝石数量和满仓时间，并提供账户专属收集快捷入口。
+• 八个可自定义的小组件类别、三种预设和双行组合视图。
+• 八个类别均支持独立通知设置。
+</zh-CN>
+<hi-IN>
+• बिल्डर बेस के बिल्डर और रिसर्च टाइमर अब सिंक होते हैं।
+• क्लॉक टावर बूस्ट और कूलडाउन की बिना दोहरी गणना के ट्रैकिंग।
+• अनुमानित जेम संख्या और खदान भरने का टाइमर, हर खाते के लिए संग्रह शॉर्टकट।
+• आठ विजेट श्रेणियाँ, तीन प्रीसेट और दो पंक्तियों वाला संयुक्त दृश्य।
+• सभी आठ श्रेणियों के लिए अलग-अलग सूचनाएँ।
+</hi-IN>
+<sv-SE>
+• Synkronisering av byggare och forskning i byggarbasen.
+• Spårning av klocktornets boost och nedkylning utan dubbelräkning.
+• Uppskattat antal ädelstenar och fyllnadstid med insamlingsgenväg per konto.
+• Åtta widgetkategorier, tre förval och en kombinerad vy på två rader.
+• Separata aviseringar för alla åtta kategorier.
+</sv-SE>
+<da-DK>
+• Synkronisering af byggere og forskning i byggerbasen.
+• Registrering af klokketårnets boost og nedkøling uden dobbelttælling.
+• Anslået antal ædelsten og fyldningstid med en indsamlingsgenvej pr. konto.
+• Otte widgetkategorier, tre forudindstillinger og en kombineret visning i to rækker.
+• Separate notifikationer for alle otte kategorier.
+</da-DK>
+<fi-FI>
+• Rakentajatukikohdan rakentajien ja tutkimusten synkronointi.
+• Kellotornin tehostusten ja jäähdytysaikojen seuranta ilman kaksoislaskentaa.
+• Arvio jalokivien määrästä ja kaivoksen täyttymisajasta sekä tilikohtainen keräyspikatoiminto.
+• Kahdeksan widget-luokkaa, kolme esiasetusta ja yhdistetty kaksirivinen näkymä.
+• Erilliset ilmoitukset kaikille kahdeksalle luokalle.
+</fi-FI>
+<cs-CZ>
+• Synchronizace stavitelů a výzkumu v základně stavitelů.
+• Sledování zrychlení a čekací doby hodinové věže bez dvojího započítání.
+• Odhad počtu drahokamů a času naplnění dolu se zkratkou pro vyzvednutí u každého účtu.
+• Osm kategorií widgetu, tři předvolby a kombinované zobrazení ve dvou řádcích.
+• Samostatná oznámení pro všech osm kategorií.
+</cs-CZ>
