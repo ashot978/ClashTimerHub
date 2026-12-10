@@ -60,6 +60,7 @@ public final class AllTimersTestService extends RemoteViewsService {
   private String[] columns={AllTimersWidgetSettings.LAB,AllTimersWidgetSettings.PETS,AllTimersWidgetSettings.BUILDERS};
   private int layoutMode=1; // 0 narrow, 1 compact, 2 wide.
   private boolean twoLines;
+  private boolean[] visible;
   Factory(Context c,int id){ctx=c;widgetId=id;}
   @Override public void onCreate(){onDataSetChanged();}
   @Override public void onDataSetChanged(){
@@ -69,6 +70,7 @@ public final class AllTimersTestService extends RemoteViewsService {
    columns=AllTimersWidgetSettings.order(ctx,widgetId);
    layoutMode=AllTimersTestWidget.layoutMode(ctx,widgetId);
    twoLines=AllTimersWidgetSettings.twoLines(ctx,widgetId);
+   visible=AllTimersWidgetSettings.visibility(ctx,widgetId);
    if(twoLines)columns=AllTimersWidgetSettings.twoLineOrder(ctx,widgetId);
   }
   @Override public void onDestroy(){accounts.clear();}
@@ -77,6 +79,7 @@ public final class AllTimersTestService extends RemoteViewsService {
    if(position<0||position>=accounts.size())return null;
    AllTimersTestData.Account a=accounts.get(position);
    long now=System.currentTimeMillis();
+   if(AllTimersWidgetSettings.unified(visible))return renderVillages(a,now);
    // Two-line mode uses the compact row with account/status above all three timers.
    // Single-line mode remains unchanged and keeps its original responsive layouts.
    int layout=twoLines?R.layout.widget_all_timers_account_two_line:
@@ -108,6 +111,56 @@ public final class AllTimersTestService extends RemoteViewsService {
    * Reset every cell on each bind because launcher hosts may recycle row views.
    * Only the highlighted countdown gets the extra room; column widths stay fixed.
    */
+  private RemoteViews renderVillages(AllTimersTestData.Account a,long now){
+   RemoteViews rv=new RemoteViews(ctx.getPackageName(),R.layout.widget_all_timers_villages);
+   rv.setTextViewText(R.id.all_account_name,AppData.displayName(ctx,a.key));
+   NextTimerHighlight.Selection highlight=NextTimerHighlight.find(accounts,visible,now);
+   int[] rows={R.id.village_home_row,R.id.village_builder_row};
+   for(int v=0;v<2;v++)rv.setViewVisibility(rows[v],AllTimersWidgetSettings.villageVisible(visible,v)?View.VISIBLE:View.GONE);
+   String[] icons={"⚒","🧙","🐾","🤝","⚒","🧙","🕰","💎"};
+   String[] labels={"Builders","Research","Pets","Helpers","Builders","Research","Clock Tower","Gem Mine"};
+   int[] display={0,1,2,3,4,5,6,7};
+   // Keep the user's existing Home Village category order; helpers are the fourth cell.
+   String[] homeOrder=AllTimersWidgetSettings.order(ctx,widgetId);
+   for(int i=0;i<3;i++)display[i]=java.util.Arrays.asList(AllTimersWidgetSettings.CATEGORIES).indexOf(homeOrder[i]);
+   for(int slot=0;slot<8;slot++){
+    int i=display[slot];
+    int group=cellId(slot,"group"),icon=cellId(slot,"icon"),clock=cellId(slot,"clock"),idle=cellId(slot,"idle"),end=cellId(slot,"end");
+    rv.setViewVisibility(group,visible[i]?View.VISIBLE:View.GONE);
+    if(!visible[i])continue;
+    long finish=a.finishFor(i);boolean active=showCountdownFrame(finish,now);
+    int ready=a.readyFor(i);
+    rv.setTextViewText(icon,icons[i]+(ready>0?" "+ready+"✓":""));
+    rv.setContentDescription(group,labels[i]);
+    rv.setViewVisibility(clock,active?View.VISIBLE:View.GONE);
+    rv.setViewVisibility(idle,active?View.GONE:View.VISIBLE);
+    rv.setViewVisibility(end,active?View.VISIBLE:View.GONE);
+    String status=!a.knownFor(i)?(i==7&&a.gemLevel>0?"Lv "+a.gemLevel+" · ?":"?"):
+     a.maxFor(i)&&ready==0?"✓ MAX":ready>0?(I18n.english(ctx)?"Ready":"Klaar"):"—";
+    rv.setTextViewText(idle,status);
+    rv.setTextColor(idle,ready>0||a.maxFor(i)?GREEN:LAVENDER);
+    if(active){
+     rv.setChronometer(clock,SystemClock.elapsedRealtime()+finish-now,null,true);
+     rv.setChronometerCountDown(clock,true);
+     rv.setTextViewText(end,AllTimersTestData.compactEnd(ctx,finish,now));
+     rv.setTextColor(clock,a.boostedFor(i)?GREEN:GOLD);
+    }
+    setTimerOutline(rv,clock,active&&highlight!=null&&highlight.matches(a.key,AllTimersWidgetSettings.CATEGORIES[i],finish));
+    rv.setOnClickFillInIntent(group,new Intent().putExtra("account",a.key));
+   }
+   rv.setOnClickFillInIntent(R.id.all_account_row,new Intent().putExtra("account",a.key));
+   return rv;
+  }
+  private int cellId(int slot,String part){
+   switch(part){
+    case "group":return new int[]{R.id.village_slot_0_group,R.id.village_slot_1_group,R.id.village_slot_2_group,R.id.village_slot_3_group,R.id.village_slot_4_group,R.id.village_slot_5_group,R.id.village_slot_6_group,R.id.village_slot_7_group}[slot];
+    case "icon":return new int[]{R.id.village_slot_0_icon,R.id.village_slot_1_icon,R.id.village_slot_2_icon,R.id.village_slot_3_icon,R.id.village_slot_4_icon,R.id.village_slot_5_icon,R.id.village_slot_6_icon,R.id.village_slot_7_icon}[slot];
+    case "clock":return new int[]{R.id.village_slot_0_clock,R.id.village_slot_1_clock,R.id.village_slot_2_clock,R.id.village_slot_3_clock,R.id.village_slot_4_clock,R.id.village_slot_5_clock,R.id.village_slot_6_clock,R.id.village_slot_7_clock}[slot];
+    case "idle":return new int[]{R.id.village_slot_0_idle,R.id.village_slot_1_idle,R.id.village_slot_2_idle,R.id.village_slot_3_idle,R.id.village_slot_4_idle,R.id.village_slot_5_idle,R.id.village_slot_6_idle,R.id.village_slot_7_idle}[slot];
+    case "end":return new int[]{R.id.village_slot_0_end,R.id.village_slot_1_end,R.id.village_slot_2_end,R.id.village_slot_3_end,R.id.village_slot_4_end,R.id.village_slot_5_end,R.id.village_slot_6_end,R.id.village_slot_7_end}[slot];
+    default:throw new IllegalArgumentException(part);
+   }
+  }
   private int dp(int dip){
    return Math.round(dip*ctx.getResources().getDisplayMetrics().density);
   }
@@ -167,7 +220,7 @@ public final class AllTimersTestService extends RemoteViewsService {
     active&&boosted?GREEN:LAVENDER);
   }
   @Override public RemoteViews getLoadingView(){return null;}
-  @Override public int getViewTypeCount(){return 4;}
+  @Override public int getViewTypeCount(){return 5;}
   @Override public long getItemId(int position){
    return position<0||position>=accounts.size()?position:
     ("account:"+accounts.get(position).key).hashCode();

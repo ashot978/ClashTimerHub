@@ -24,14 +24,14 @@ final class NextTimerHighlight {
   * which of two simultaneous timers is highlighted.
   */
  static Selection find(List<AllTimersTestData.Account> shown,boolean showHelpers,long now){
+  return find(shown,new boolean[]{true,true,true,showHelpers},now);
+ }
+ static Selection find(List<AllTimersTestData.Account> shown,boolean[] visible,long now){
   Selection earliest=null;
-  for(AllTimersTestData.Account account:shown){
-   if(showHelpers)
-    earliest=choose(earliest,account.key,HELPERS,account.helperNext,now);
-   earliest=choose(earliest,account.key,AllTimersWidgetSettings.LAB,account.labAt,now);
-   earliest=choose(earliest,account.key,AllTimersWidgetSettings.PETS,account.petAt,now);
-   earliest=choose(earliest,account.key,AllTimersWidgetSettings.BUILDERS,account.builderAt,now);
-  }
+  for(AllTimersTestData.Account a:shown)
+   for(int i=0;i<AllTimersWidgetSettings.CATEGORIES.length;i++)
+    if(AllTimersWidgetSettings.selected(visible,i))
+     earliest=choose(earliest,a.key,AllTimersWidgetSettings.CATEGORIES[i],a.finishFor(i),now);
   return earliest;
  }
 

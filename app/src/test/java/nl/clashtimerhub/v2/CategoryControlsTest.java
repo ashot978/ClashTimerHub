@@ -27,4 +27,13 @@ public class CategoryControlsTest {
   assertTrue(NextTimerHighlight.find(Arrays.asList(a),visible,100L)
    .matches("A",AllTimersWidgetSettings.LAB,102L));
  }
+ @Test public void visibleBuilderBaseTimersParticipateIndependently(){
+  AllTimersTestData.Account a=new AllTimersTestData.Account("A");
+  a.builderAt=101;a.bbBuilderAt=110;a.clockAt=120;a.ready=9;a.bbBuilderReady=2;
+  boolean[] onlyBuilderBase={false,false,false,false,true,true,true,true};
+  assertEquals(2,AllTimersWidgetSettings.actionableCount(a,onlyBuilderBase));
+  assertTrue(NextTimerHighlight.find(Arrays.asList(a),onlyBuilderBase,100).matches("A",AllTimersWidgetSettings.BB_BUILDERS,110));
+  assertFalse(AllTimersWidgetSettings.villageVisible(onlyBuilderBase,0));
+  assertTrue(AllTimersWidgetSettings.villageVisible(onlyBuilderBase,1));
+ }
 }

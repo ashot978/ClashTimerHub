@@ -1345,6 +1345,8 @@ public final class MainActivity extends Activity {
    edit.putBoolean("pet_"+widgetId,entry.optBoolean("pet",true));
    edit.putBoolean("helpers_"+widgetId,entry.optBoolean("helpers",true));
    edit.putString("account_"+widgetId,entry.optString("account",""));
+   JSONObject visible=entry.optJSONObject("allTimersVisibility");
+   if(visible!=null)for(String cat:AllTimersWidgetSettings.CATEGORIES)if(visible.has(cat))edit.putBoolean(AllTimersWidgetSettings.visibilityKey(cat,widgetId),visible.optBoolean(cat,false));
   }
   edit.apply();
   TimerWidget.update(this);

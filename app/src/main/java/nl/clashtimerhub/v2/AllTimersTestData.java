@@ -28,7 +28,22 @@ final class AllTimersTestData {
   long helperNext=Long.MAX_VALUE;
   long builderAt=Long.MAX_VALUE,labAt=Long.MAX_VALUE,petAt=Long.MAX_VALUE;
   boolean builderBoost,labBoost,petBoost,builderMax,labMax,petMax;
+  int bbBuilders,bbBuilderReady,bbResearch,bbResearchReady,clockReady,gemReady,gemLevel=-1;
+  long bbBuilderAt=Long.MAX_VALUE,bbResearchAt=Long.MAX_VALUE,clockAt=Long.MAX_VALUE,gemAt=Long.MAX_VALUE;
+  boolean bbBuilderBoost,bbResearchBoost,bbBuilderMax,bbResearchMax,clockKnown,gemKnown;
   Account(String key){this.key=key;}
+  long finishFor(int i){
+   switch(i){case 0:return builderAt;case 1:return labAt;case 2:return petAt;case 3:return helperNext;
+    case 4:return bbBuilderAt;case 5:return bbResearchAt;case 6:return clockAt;case 7:return gemAt;default:return Long.MAX_VALUE;}
+  }
+  int readyFor(int i){
+   switch(i){case 0:return ready;case 1:return labReady;case 2:return petReady;case 3:return helperReady;
+    case 4:return bbBuilderReady;case 5:return bbResearchReady;case 6:return clockReady;case 7:return gemReady;default:return 0;}
+  }
+  boolean boostedFor(int i){return i==0?builderBoost:i==1?labBoost:i==2?petBoost:i==4?bbBuilderBoost:i==5&&bbResearchBoost;}
+  boolean maxFor(int i){return i==0?builderMax:i==1?labMax:i==2?petMax:i==4?bbBuilderMax:i==5&&bbResearchMax;}
+  boolean knownFor(int i){return i==3?!helpers.isEmpty():i==6?clockKnown:i!=7||gemKnown;}
+  
  }
  static final class Snapshot {
   final ArrayList<Item> items=new ArrayList<>();
@@ -48,6 +63,18 @@ final class AllTimersTestData {
   if(account.helperNext>now&&account.helperNext<result.next)
    result.next=account.helperNext;
  }
+ private static void loadVillage(Context ctx,Account a,long now,Snapshot result){
+  long clock=BuilderBaseTimers.clockReady(ctx,a.key),gem=BuilderBaseTimers.gemReady(ctx,a.key);
+  a.clockKnown=clock>=0;a.gemKnown=gem>=0;
+  if(clock>=0){if(clock>now)a.clockAt=clock;else a.clockReady=1;}
+  if(gem>=0){if(gem>now)a.gemAt=gem;else a.gemReady=1;}
+  try{
+   JSONObject all=new JSONObject(AppData.prefs(ctx).getString(BuilderBaseSyncState.KEY,"{}"));
+   JSONObject snapshot=all.optJSONObject(a.key),mine=snapshot==null?null:snapshot.optJSONObject("gemMine");
+   if(mine!=null)a.gemLevel=mine.optInt("reportedLevel",-1);
+  }catch(Exception ignored){}
+  result.next=Math.min(result.next,Math.min(a.clockAt,a.gemAt));
+ }
  static Snapshot load(Context ctx){
   Snapshot result=new Snapshot();
   AppData.migrate(ctx);
@@ -64,7 +91,7 @@ final class AllTimersTestData {
    HashMap<String,Account> byAccount=new HashMap<>();
    for(String key:WidgetV7.boostAccountOrder(ctx)){
     if(accounts.contains(key)&&!byAccount.containsKey(key)){
-     Account a=new Account(key);loadHelpers(ctx,a,now,result);
+     Account a=new Account(key);loadHelpers(ctx,a,now,result);loadVillage(ctx,a,now,result);
     a.builderMax=AppData.isMaxed(ctx,key,"Bouwers");
     a.labMax=AppData.isMaxed(ctx,key,"Laboratorium");
     a.petMax=AppData.isMaxed(ctx,key,"Pets");
@@ -72,7 +99,7 @@ final class AllTimersTestData {
     }
    }
    for(String key:accounts)if(!byAccount.containsKey(key)){
-    Account a=new Account(key);loadHelpers(ctx,a,now,result);
+    Account a=new Account(key);loadHelpers(ctx,a,now,result);loadVillage(ctx,a,now,result);
     a.builderMax=AppData.isMaxed(ctx,key,"Bouwers");
     a.labMax=AppData.isMaxed(ctx,key,"Laboratorium");
     a.petMax=AppData.isMaxed(ctx,key,"Pets");
@@ -106,7 +133,7 @@ final class AllTimersTestData {
     }else if("Pets".equals(category)){
      predicted=UpgradeForecast.finish(ctx,raw);
      result.pets++;
-    }
+    }else if(BuilderBaseTimers.isUpgrade(category))predicted=UpgradeForecast.finish(ctx,raw);
     // A previous sync has already acknowledged this completion. On a fresh
     // JSON import stale upgrades disappear, but this guard also prevents
     // old/acknowledged alarms from resurfacing in a widget.
@@ -138,6 +165,10 @@ final class AllTimersTestData {
        if(predicted<a.petAt){a.petAt=predicted;a.petBoost=item.boosted;}
       }
       else a.petReady++;
+     }else if(CategoryNotificationSettings.BB_BUILDERS.equals(category)){
+      if(predicted>now){a.bbBuilders++;if(predicted<a.bbBuilderAt){a.bbBuilderAt=predicted;a.bbBuilderBoost=item.boosted;}}else a.bbBuilderReady++;
+     }else if(CategoryNotificationSettings.BB_RESEARCH.equals(category)){
+      if(predicted>now){a.bbResearch++;if(predicted<a.bbResearchAt){a.bbResearchAt=predicted;a.bbResearchBoost=item.boosted;}}else a.bbResearchReady++;
      }
     }
     if(predicted>now&&predicted<result.next)result.next=predicted;

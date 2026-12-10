@@ -11,7 +11,37 @@ import java.util.List;
 
 /** Per-widget settings. Never mutates the imported or potion-adjusted upgrade data. */
 final class AllTimersWidgetSettings {
- static final String LAB="lab",PETS="pets",BUILDERS="builders";
+ static final String LAB="lab",PETS="pets",BUILDERS="builders",HELPERS="helpers",
+  BB_BUILDERS="bb_builders",BB_RESEARCH="bb_research",CLOCK_TOWER="clock_tower",GEM_MINE="gem_mine";
+ static final String[] CATEGORIES={BUILDERS,LAB,PETS,HELPERS,BB_BUILDERS,BB_RESEARCH,CLOCK_TOWER,GEM_MINE};
+ static String visibilityKey(String category,int id){return key(HELPERS.equals(category)?"helpers":"show_"+category,id);}
+ static boolean shown(Context c,int id,String category){
+  int i=java.util.Arrays.asList(CATEGORIES).indexOf(category);
+  return i>=0&&preferences(c).getBoolean(visibilityKey(category,id),i<4);
+ }
+ static boolean[] visibility(Context c,int id){
+  boolean[] result=new boolean[CATEGORIES.length];
+  for(int i=0;i<result.length;i++)result[i]=shown(c,id,CATEGORIES[i]);
+  return result;
+ }
+ static boolean villageVisible(boolean[] visible,int village){
+  for(int i=village*4;i<Math.min(visible.length,village*4+4);i++)if(visible[i])return true;
+  return false;
+ }
+ static boolean unified(boolean[] visible){
+  return villageVisible(visible,1)||!visible[0]||!visible[1]||!visible[2]||!visible[3];
+ }
+ static boolean selected(boolean[] visible,int i){return i<visible.length&&visible[i];}
+ static int actionableCount(AllTimersTestData.Account a,boolean[] visible){
+  int count=0;
+  for(int i=0;i<CATEGORIES.length;i++)if(selected(visible,i))count+=a.readyFor(i);
+  return count;
+ }
+ static long earliest(AllTimersTestData.Account a,boolean[] visible){
+  long next=Long.MAX_VALUE;
+  for(int i=0;i<CATEGORIES.length;i++)if(selected(visible,i)&&a.finishFor(i)>0)next=Math.min(next,a.finishFor(i));
+  return next;
+ }
  static final int NEXT_BUILDER=0,NAME=1,MANUAL=2;
  static final int SINGLE_LINE=0,TWO_LINES=1;
  private static final String PREFS="WidgetPreferences";
@@ -98,15 +128,15 @@ final class AllTimersWidgetSettings {
   for(int i=0;i<manual.size();i++)ranks.put(manual.get(i),i);
   int mode=sort(ctx,widgetId);
   // A hidden helper section must not unexpectedly reorder accounts.
-  boolean includeHelpers=preferences(ctx).getBoolean(key("helpers",widgetId),true);
+  boolean[] visible=visibility(ctx,widgetId);
   Collections.sort(out,(a,b)->{
    if(mode==NEXT_BUILDER){
-    int aPending=actionableCount(a,includeHelpers);
-    int bPending=actionableCount(b,includeHelpers);
+    int aPending=actionableCount(a,visible);
+    int bPending=actionableCount(b,visible);
     if((aPending>0)!=(bPending>0))return aPending>0?-1:1;
     if(aPending>0&&bPending>0&&aPending!=bPending)
      return Integer.compare(bPending,aPending);
-    int c=Long.compare(a.builderAt,b.builderAt);
+    int c=Long.compare(unified(visible)?earliest(a,visible):a.builderAt,unified(visible)?earliest(b,visible):b.builderAt);
     if(c!=0)return c;
    }else if(mode==NAME){
     int c=AppData.displayName(ctx,a.key).compareToIgnoreCase(AppData.displayName(ctx,b.key));
@@ -127,6 +157,7 @@ final class AllTimersWidgetSettings {
   SharedPreferences.Editor e=preferences(ctx).edit();
   for(String field:new String[]{"columns","sort","rowLines","topCategory","liveCountdowns","all","selected","accountsOrder","helpers"})
    e.remove(key(field,id));
+  for(String cat:CATEGORIES)e.remove(visibilityKey(cat,id));
   e.apply();
  }
 }

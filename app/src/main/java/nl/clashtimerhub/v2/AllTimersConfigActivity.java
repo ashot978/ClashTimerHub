@@ -27,7 +27,8 @@ public final class AllTimersConfigActivity extends Activity {
  private LinearLayout accountRows,columnRows;
  private RadioButton all,custom;
  private Spinner sorter,rowLines,topCategory;
- private CheckBox helpers,liveCountdowns;
+ private CheckBox liveCountdowns;
+ private final CheckBox[] categoryChecks=new CheckBox[8];
  private String tr(String nl,String en){return english?en:nl;}
  private int dp(int value){return (int)(value*getResources().getDisplayMetrics().density+.5f);}
  private TextView text(String t,int size,int color){
@@ -75,6 +76,28 @@ public final class AllTimersConfigActivity extends Activity {
   LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
   content.setPadding(dp(18),dp(12),dp(18),dp(24));scroll.addView(content);
   root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  heading(content,tr("Categorieën tonen","Show categories"),
+   tr("Kies zelf de timers. Bij beide dorpen staat Home Village boven Builder Base.",
+      "Choose individual timers. When both villages are selected, Home Village is above Builder Base."));
+  LinearLayout shortcuts=new LinearLayout(this);shortcuts.setOrientation(LinearLayout.VERTICAL);
+  content.addView(shortcuts);
+  String[] presets={"Home Village","Builder Base",tr("Alle acht","All eight")};
+  for(int i=0;i<presets.length;i++){
+   final int choice=i;Button preset=new Button(this);preset.setAllCaps(false);preset.setText(presets[i]);
+   shortcuts.addView(preset,new LinearLayout.LayoutParams(-1,dp(42)));
+   preset.setOnClickListener(v->{for(int j=0;j<categoryChecks.length;j++)categoryChecks[j].setChecked(choice==2||j/4==choice);});
+  }
+  String[][] labels={{tr("Bouwers","Builders"),tr("Onderzoek","Research"),"Pets","Helpers"},
+   {tr("Bouwers","Builders"),tr("Onderzoek","Research"),"Clock Tower","Gem Mine"}};
+  for(int village=0;village<2;village++){
+   TextView group=text(presets[village],15,GOLD);content.addView(group);
+   for(int i=0;i<4;i++){
+    int index=village*4+i;
+    CheckBox check=new CheckBox(this);check.setText(labels[village][i]);check.setTextColor(Color.WHITE);
+    check.setChecked(AllTimersWidgetSettings.shown(this,widgetId,AllTimersWidgetSettings.CATEGORIES[index]));
+    categoryChecks[index]=check;content.addView(check);
+   }
+  }
   heading(content,tr("Volgorde van categorieën","Category order"),
    tr("Iedere categorie houdt zijn eigen timer en eindkloktijd bij elkaar.",
       "Each category keeps its countdown and finish time together."));
@@ -90,8 +113,8 @@ public final class AllTimersConfigActivity extends Activity {
   sorter.setSelection(AllTimersWidgetSettings.sort(this,widgetId));
   content.addView(sorter,new LinearLayout.LayoutParams(-1,dp(50)));
   heading(content,tr("Weergave per account","Account row layout"),
-   tr("Kies één of twee regels per account. De widget behoudt dezelfde afmetingen en je kunt door de accounts scrollen.",
-      "Choose one or two lines per account. The widget keeps its current size and the accounts remain scrollable."));
+   tr("Voor de volledige Home Village-weergave. Bij andere categoriecombinaties kiest de widget automatisch één rij per dorp; vergroot de widget op je startscherm indien nodig.",
+      "For the full Home Village view. Other category combinations use one row per village; resize the widget on your home screen if needed."));
   rowLines=new Spinner(this);
   rowLines.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,
    english?new String[]{"1 line per account","2 lines per account"}:
@@ -137,10 +160,6 @@ public final class AllTimersConfigActivity extends Activity {
   heading(content,tr("Extra instellingen","More settings"),
    tr("Groen = versneld, goud = normaal, ✓ = handmatig MAX.",
       "Green = boosted, gold = normal, ✓ = manually marked MAX."));
-  helpers=new CheckBox(this);helpers.setText(tr("Helpers tonen","Show helpers"));
-  helpers.setTextColor(Color.WHITE);
-  helpers.setChecked(prefs.getBoolean(AllTimersWidgetSettings.key("helpers",widgetId),true));
-  content.addView(helpers);
   heading(content,tr("Altijd actieve aftellers","Always-active countdowns"),
    tr("Houd de widget actief met een blijvende melding. De timers worden ongeveer iedere 15 seconden opnieuw opgehaald terwijl het scherm aanstaat. Kost extra batterij.",
       "Keep widget countdowns active with an ongoing notification. Refreshes account rows about every 15 seconds when the screen is on. Uses additional battery."));
@@ -226,7 +245,13 @@ public final class AllTimersConfigActivity extends Activity {
    Toast.makeText(this,tr("Selecteer minstens één account","Select at least one account"),Toast.LENGTH_LONG).show();
    return;
   }
-  prefs.edit()
+  boolean any=false;
+  for(CheckBox check:categoryChecks)any|=check.isChecked();
+  if(!any){Toast.makeText(this,tr("Selecteer minstens één categorie","Select at least one category"),Toast.LENGTH_LONG).show();return;}
+  SharedPreferences.Editor edit=prefs.edit();
+  for(int i=0;i<categoryChecks.length;i++)
+   edit.putBoolean(AllTimersWidgetSettings.visibilityKey(AllTimersWidgetSettings.CATEGORIES[i],widgetId),categoryChecks[i].isChecked());
+  edit
    .putString(AllTimersWidgetSettings.key("columns",widgetId),new JSONArray(columns).toString())
    .putInt(AllTimersWidgetSettings.key("sort",widgetId),sorter.getSelectedItemPosition())
    .putInt(AllTimersWidgetSettings.key("rowLines",widgetId),rowLines.getSelectedItemPosition())
@@ -236,7 +261,6 @@ public final class AllTimersConfigActivity extends Activity {
    .putBoolean(AllTimersWidgetSettings.key("all",widgetId),all.isChecked())
    .putString(AllTimersWidgetSettings.key("selected",widgetId),selectedAccounts.toString())
    .putString(AllTimersWidgetSettings.key("accountsOrder",widgetId),new JSONArray(manualAccounts).toString())
-   .putBoolean(AllTimersWidgetSettings.key("helpers",widgetId),helpers.isChecked())
    .putBoolean(AllTimersWidgetSettings.key("liveCountdowns",widgetId),liveCountdowns.isChecked()).apply();
   LiveWidgetService.reconcile(this);
   AllTimersTestWidget.update(this);
