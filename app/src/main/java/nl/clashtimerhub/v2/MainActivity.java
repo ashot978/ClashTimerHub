@@ -269,7 +269,7 @@ public final class MainActivity extends Activity {
    .setPositiveButton(t("Importeren"),(d,w)->importClashData(payload))
    .setNegativeButton(t("Annuleren"),null).show();
  }
- private String snapshot(){android.content.SharedPreferences p=getPreferences(0);return p.getString("accounts","[]")+"|"+p.getString("upgrades","[]")+"|"+p.getString(BuilderBaseSyncState.KEY,"{}")+"|"+p.getString(ClockTowerTracker.KEY,"{}")+"|"+p.getString(HelperTracker.KEY,"{}");}
+ private String snapshot(){android.content.SharedPreferences p=getPreferences(0);return p.getString("accounts","[]")+"|"+p.getString("upgrades","[]")+"|"+p.getString(BuilderBaseSyncState.KEY,"{}")+"|"+p.getString(ClockTowerTracker.KEY,"{}")+"|"+p.getString(HelperTracker.KEY,"{}")+"|"+p.getString(GemMineTracker.KEY,"{}");}
  private void refreshExternalImport(){String current=snapshot();if(!current.equals(lastLoadedSnapshot)){accounts.clear();upgrades.clear();load();if(!accounts.contains(selectedAccount)&&!accounts.isEmpty())selectedAccount=accounts.get(0);draw();}}
  private void load(){
   try{JSONArray a=new JSONArray(getPreferences(0).getString("accounts","[]"));for(int i=0;i<a.length();i++)accounts.add(a.getString(i));}catch(Exception ignored){}
@@ -960,8 +960,12 @@ public final class MainActivity extends Activity {
   }
   long tower=BuilderBaseTimers.clockReady(this,ac);
   parent.addView(label("Clock Tower · "+(tower<0?(en?"Unknown":"Onbekend"):tower<=now?(en?"Ready (last sync)":"Klaar (laatste sync)"):finishAt(tower)),13));
-  long mine=BuilderBaseTimers.gemReady(this,ac);
-  parent.addView(label("Gem Mine · "+(mine<0?(en?"Collection time unknown":"Ophaalmoment onbekend"):mine<=now?(en?"Full (estimated)":"Vol (geschat)"):finishAt(mine)),13));
+  GemMineForecast.Result mine=GemMineTracker.estimate(this,ac,now);
+  String gemText=mine==null?(en?"Tap to register collection":"Tik om ophalen te registreren"):
+   mine.gems+"/"+mine.capacity+" · "+(mine.fullAt<=now?(en?"Full (estimated)":"Vol (geschat)"):finishAt(mine.fullAt))+(mine.paused?(en?" · Upgrading":" · Upgrade bezig"):"");
+  TextView gem=label("💎 Gem Mine · "+gemText,13);
+  gem.setOnClickListener(v->startActivity(new Intent(this,GemMineActivity.class).putExtra(GemMineActivity.ACCOUNT,ac)));
+  parent.addView(gem);
  }
  private void showAccountHelpers(LinearLayout parent,String account){
   HelperTracker.Snapshot snap=HelperTracker.forAccount(this,account);
@@ -1057,6 +1061,7 @@ public final class MainActivity extends Activity {
      accounts.remove(source);tags.remove(source);tags.put(target,source);
      getPreferences(0).edit().putString("playerTags",tags.toString()).apply();
      AppData.mergeMaxedAccount(this,source,target);
+     GemMineTracker.moveAccount(this,source,target);
      HelperTracker.mergeAlchemistAccount(this,source,target);
      selectedAccount=target;persist();draw();toast(source+" gekoppeld aan "+target);
     }catch(Exception e){toast("Koppelen mislukt: "+e.getMessage());}
@@ -1379,6 +1384,7 @@ public final class MainActivity extends Activity {
        .putString("accountNames",data.optJSONObject("accountNames")==null?"{}":data.optJSONObject("accountNames").toString())
        .putString(BuilderBaseSyncState.KEY,data.optJSONObject(BuilderBaseSyncState.KEY)==null?"{}":data.optJSONObject(BuilderBaseSyncState.KEY).toString())
        .putString(ClockTowerTracker.KEY,data.optJSONObject(ClockTowerTracker.KEY)==null?"{}":data.optJSONObject(ClockTowerTracker.KEY).toString())
+       .putString(GemMineTracker.KEY,data.optJSONObject(GemMineTracker.KEY)==null?"{}":data.optJSONObject(GemMineTracker.KEY).toString())
        .putString("maxedCategories",data.optJSONObject("maxedCategories")==null?"{}":data.optJSONObject("maxedCategories").toString())
        .putString(SyncExtras.KEY,data.optJSONObject("syncExtrasByAccount")==null?"{}":data.optJSONObject("syncExtrasByAccount").toString())
        .putString(HelperTracker.KEY,data.optJSONObject("helpersByAccount")==null?"{}":data.optJSONObject("helpersByAccount").toString())

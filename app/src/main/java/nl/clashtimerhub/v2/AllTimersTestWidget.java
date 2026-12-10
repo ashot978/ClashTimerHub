@@ -79,6 +79,10 @@ public final class AllTimersTestWidget extends AppWidgetProvider {
     Intent toggle=new Intent(ctx,WidgetSyncReceiver.class).setAction(WidgetSyncReceiver.TOGGLE);
     rv.setOnClickPendingIntent(R.id.all_timers_sync,PendingIntent.getBroadcast(ctx,
      949300+id,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+    Intent gem=new Intent(ctx,GemMineActivity.class).setAction("nl.clashtimerhub.v2.GEM_MINE_"+id)
+     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    rv.setOnClickPendingIntent(R.id.all_timers_gem,PendingIntent.getActivity(ctx,949400+id,gem,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+    rv.setViewVisibility(R.id.all_timers_gem,AllTimersWidgetSettings.shown(ctx,id,AllTimersWidgetSettings.GEM_MINE)?android.view.View.VISIBLE:android.view.View.GONE);
     manager.updateAppWidget(id,rv);
    }catch(Exception error){android.util.Log.e("ClashTimerHub","All Timers widget error",error);}
   }
@@ -211,6 +215,10 @@ public final class AllTimersTestWidget extends AppWidgetProvider {
   if(OPEN.equals(intent.getAction())){
    String account=intent.getStringExtra("account");
    if(account==null||!registered(ctx,account))return;
+   if(account.equals(intent.getStringExtra(GemMineActivity.ACCOUNT))){
+    Intent collect=new Intent(ctx,GemMineActivity.class).putExtra(GemMineActivity.ACCOUNT,account).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    ctx.startActivity(collect);return;
+   }
    Intent open=new Intent(ctx,MainActivity.class);
    open.setAction("nl.clashtimerhub.v2.OPEN_ALL_TIMERS_ACCOUNT_"+account);
    open.putExtra("openAccount",account);

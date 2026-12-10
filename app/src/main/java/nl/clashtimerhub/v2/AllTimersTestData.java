@@ -28,7 +28,7 @@ final class AllTimersTestData {
   long helperNext=Long.MAX_VALUE;
   long builderAt=Long.MAX_VALUE,labAt=Long.MAX_VALUE,petAt=Long.MAX_VALUE;
   boolean builderBoost,labBoost,petBoost,builderMax,labMax,petMax;
-  int bbBuilders,bbBuilderReady,bbResearch,bbResearchReady,clockReady,gemReady,gemLevel=-1;
+  int bbBuilders,bbBuilderReady,bbResearch,bbResearchReady,clockReady,gemReady,gemLevel=-1,gemCount=-1,gemCapacity;
   long bbBuilderAt=Long.MAX_VALUE,bbResearchAt=Long.MAX_VALUE,clockAt=Long.MAX_VALUE,gemAt=Long.MAX_VALUE;
   boolean bbBuilderBoost,bbResearchBoost,bbBuilderMax,bbResearchMax,clockKnown,gemKnown;
   Account(String key){this.key=key;}
@@ -64,7 +64,9 @@ final class AllTimersTestData {
    result.next=account.helperNext;
  }
  private static void loadVillage(Context ctx,Account a,long now,Snapshot result){
-  long clock=BuilderBaseTimers.clockReady(ctx,a.key),gem=BuilderBaseTimers.gemReady(ctx,a.key);
+  GemMineForecast.Result mineEstimate=GemMineTracker.estimate(ctx,a.key,now);
+  long clock=BuilderBaseTimers.clockReady(ctx,a.key),gem=mineEstimate==null?-1L:mineEstimate.fullAt;
+  if(mineEstimate!=null){a.gemCount=mineEstimate.gems;a.gemCapacity=mineEstimate.capacity;}
   a.clockKnown=clock>=0;a.gemKnown=gem>=0;
   if(clock>=0){if(clock>now)a.clockAt=clock;else a.clockReady=1;}
   if(gem>=0){if(gem>now)a.gemAt=gem;else a.gemReady=1;}

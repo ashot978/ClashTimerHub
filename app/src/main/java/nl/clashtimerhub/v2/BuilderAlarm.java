@@ -42,7 +42,9 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
   long now=System.currentTimeMillis();
   if(!early&&now+60000L<finish)return;
   if(early&&(now+60000L<finish-lead*60000L||now>=finish))return;
-  if(finish<=prefs.getLong("ack_"+ac,0L))return;
+  if(!BuilderBaseTimers.isReminder(cat)&&finish<=prefs.getLong("ack_"+ac,0L))return;
+  boolean gem=CategoryNotificationSettings.GEM_MINE.equals(cat);
+  if(gem&&GemMineTracker.notified(prefs,ac,id,early))return;
   boolean stillCurrent=false;
   String resolvedName=ClashNames.resolvedName(name,-1L);
   try{
@@ -70,6 +72,10 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
   boolean english=I18n.english(ctx);
   String title=NotificationCopy.title(AppData.displayName(ctx,ac),early,english);
   String text=NotificationCopy.body(resolvedName,early,english,finish-now);
+  if(gem){
+   title=AppData.displayName(ctx,ac)+(english?(early?" · Gem Mine almost full":" · Gem Mine full"):(early?" · Gem Mine bijna vol":" · Gem Mine vol"));
+   text=early?NotificationCopy.body("Gem Mine",true,english,finish-now):(english?"Collect your gems in Clash (estimated)":"Haal je gems op in Clash (geschat)");
+  }
   Intent open=new Intent(ctx,MainActivity.class).setAction("nl.clashtimerhub.v2.OPEN_UPGRADE_"+id);
   open.putExtra("openAccount",ac);
   PendingIntent click=PendingIntent.getActivity(ctx,("click:"+ac+":"+cat+":"+id).hashCode(),open,
@@ -79,6 +85,7 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
   note.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
    .setContentText(text).setAutoCancel(true).setContentIntent(click);
   nm.notify(("unified:"+ac+":"+cat+":"+id+":"+pos+":"+early).hashCode(),note.build());
+  if(gem)GemMineTracker.markNotified(prefs,ac,id,early);
   TimerWidget.update(ctx);
  }
 }

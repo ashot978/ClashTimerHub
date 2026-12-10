@@ -130,8 +130,8 @@ public final class AllTimersTestService extends RemoteViewsService {
     if(!visible[i])continue;
     long finish=a.finishFor(i);boolean active=showCountdownFrame(finish,now);
     int ready=a.readyFor(i);
-    rv.setTextViewText(icon,icons[i]+(ready>0?" "+ready+"✓":""));
-    rv.setContentDescription(group,labels[i]);
+    rv.setTextViewText(icon,i==7&&a.gemCount>=0?"💎 "+a.gemCount+"/"+a.gemCapacity:icons[i]+(ready>0?" "+ready+"✓":""));
+    rv.setContentDescription(group,i==7?(I18n.english(ctx)?"Gem Mine · estimated · tap to register collection":"Gem Mine · schatting · tik om ophalen te registreren"):labels[i]);
     rv.setViewVisibility(clock,active?View.VISIBLE:View.GONE);
     rv.setViewVisibility(idle,active?View.GONE:View.VISIBLE);
     rv.setViewVisibility(end,active?View.VISIBLE:View.GONE);
@@ -146,7 +146,9 @@ public final class AllTimersTestService extends RemoteViewsService {
      rv.setTextColor(clock,a.boostedFor(i)?GREEN:GOLD);
     }
     setTimerOutline(rv,clock,active&&highlight!=null&&highlight.matches(a.key,AllTimersWidgetSettings.CATEGORIES[i],finish));
-    rv.setOnClickFillInIntent(group,new Intent().putExtra("account",a.key));
+    Intent tap=new Intent().putExtra("account",a.key);
+    if(i==7)tap.putExtra(GemMineActivity.ACCOUNT,a.key);
+    rv.setOnClickFillInIntent(group,tap);
    }
    rv.setOnClickFillInIntent(R.id.all_account_row,new Intent().putExtra("account",a.key));
    return rv;

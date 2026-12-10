@@ -68,6 +68,7 @@ final class DriveBackupManager {
   data.put("syncExtrasByAccount",new JSONObject(p.getString(SyncExtras.KEY,"{}")));
   data.put(BuilderBaseSyncState.KEY,new JSONObject(p.getString(BuilderBaseSyncState.KEY,"{}")));
   data.put(ClockTowerTracker.KEY,new JSONObject(p.getString(ClockTowerTracker.KEY,"{}")));
+  data.put(GemMineTracker.KEY,new JSONObject(p.getString(GemMineTracker.KEY,"{}")));
   JSONObject preferences=new JSONObject();
   preferences.put("language",I18n.code(context));
   preferences.put("timerStart",p.getInt("timerStart",70));

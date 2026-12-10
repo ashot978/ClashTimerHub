@@ -168,6 +168,7 @@ public class TimerWidget extends AppWidgetProvider {
     for(int kind=0;kind<2;kind++){
      cancelLegacy(ctx,mgr,id,kind);
      boolean early=kind==1;
+     if(CategoryNotificationSettings.GEM_MINE.equals(cat)&&GemMineTracker.notified(prefs,ac,id,early))continue;
      if(!enabled||(early?lead<=0:!completion)||finish<=now)continue;
      long when=early?finish-lead*60000L:finish;
      if(when<=now)continue;

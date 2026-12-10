@@ -10,7 +10,7 @@ public final class QuickSyncImporter {
  // Import Guardians alongside building and hero upgrades; entries without a timer are ignored.
  static final String[] TIMER_SECTIONS={"buildings","heroes","units","spells","siege_machines","squads","pets","traps","guardians","buildings2","traps2","heroes2","units2"};
  private QuickSyncImporter(){}
- public static String importJson(Context context,String raw)throws Exception{
+ public static synchronized String importJson(Context context,String raw)throws Exception{
   if(raw==null||raw.length()>10000000)throw new IllegalArgumentException("Klembord is leeg of te groot");
   int start=raw.indexOf('{'),end=raw.lastIndexOf('}');
   if(start<0||end<=start)throw new IllegalArgumentException("Geen JSON gevonden");
@@ -240,7 +240,11 @@ public final class QuickSyncImporter {
   // Only timestamped exports can establish authoritative Builder Base observations.
   if(json.has("timestamp")&&json.optLong("timestamp",0)>0){
    String base=BuilderBaseSyncState.mergedFromExport(prefs,json,account,timestamp);
-   if(base!=null)editor.putString(BuilderBaseSyncState.KEY,base);
+   if(base!=null){
+    editor.putString(BuilderBaseSyncState.KEY,base);
+    String cycle=GemMineTracker.mergedFromExport(prefs,new JSONObject(base).optJSONObject(account),account);
+    if(cycle!=null)editor.putString(GemMineTracker.KEY,cycle);
+   }
    String tower=ClockTowerTracker.mergedFromExport(prefs,json,account,timestamp);
    if(tower!=null)editor.putString(ClockTowerTracker.KEY,tower);
   }

@@ -42,9 +42,8 @@ final class BuilderBaseTimers {
   return ClockTowerForecast.nextKnownReady(ClockTowerTracker.load(AppData.prefs(ctx),account));
  }
  static long gemReady(Context ctx,String account){
-  // Current fixtures have no collection timestamp or stored amount.
-  // Never infer that a mine was emptied on sync.
-  return ClockTowerForecast.UNKNOWN;
+  GemMineForecast.Result result=GemMineTracker.estimate(ctx,account,System.currentTimeMillis());
+  return result==null?ClockTowerForecast.UNKNOWN:result.fullAt;
  }
  private static void reminder(JSONArray out,String ac,String cat,String id,String name,long at)throws JSONException{
   if(at<=0||at==Long.MAX_VALUE)return;
@@ -62,7 +61,7 @@ final class BuilderBaseTimers {
    if(helpers!=null)for(HelperTracker.Helper helper:helpers.items)
     reminder(rows,ac,CategoryNotificationSettings.HOME_HELPERS,"helper-"+helper.id,helper.name(en),helper.readyAt);
    reminder(rows,ac,CategoryNotificationSettings.CLOCK_TOWER,"clock-tower","Clock Tower",clockReady(ctx,ac));
-   reminder(rows,ac,CategoryNotificationSettings.GEM_MINE,"gem-mine","Gem Mine",gemReady(ctx,ac));
+   reminder(rows,ac,CategoryNotificationSettings.GEM_MINE,GemMineTracker.alarmId(ctx,ac),"Gem Mine",gemReady(ctx,ac));
   }
   return rows;
  }
