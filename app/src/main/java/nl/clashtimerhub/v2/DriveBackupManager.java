@@ -66,6 +66,8 @@ final class DriveBackupManager {
   data.put("alchemistAvailableByAccount",new JSONObject(p.getString(HelperTracker.ALCHEMIST_AVAILABLE_KEY,"{}")));
   data.put("maxedCategories",new JSONObject(p.getString("maxedCategories","{}")));
   data.put("syncExtrasByAccount",new JSONObject(p.getString(SyncExtras.KEY,"{}")));
+  data.put(BuilderBaseSyncState.KEY,new JSONObject(p.getString(BuilderBaseSyncState.KEY,"{}")));
+  data.put(ClockTowerTracker.KEY,new JSONObject(p.getString(ClockTowerTracker.KEY,"{}")));
   JSONObject preferences=new JSONObject();
   preferences.put("language",I18n.code(context));
   preferences.put("timerStart",p.getInt("timerStart",70));
@@ -73,7 +75,10 @@ final class DriveBackupManager {
   preferences.put("notifyEnabled",p.getBoolean("notifyEnabled",true));
   preferences.put("notifyOnFinish",p.getBoolean("notifyOnFinish",true));
   preferences.put("notifyLeadMinutes",p.getInt("notifyLeadMinutes",15));
-   data.put("preferences",preferences);
+   JSONObject notify=new JSONObject();
+  for(String[] group:new String[][]{CategoryNotificationSettings.HOME,CategoryNotificationSettings.BUILDER_BASE})for(String cat:group)notify.put(cat,CategoryNotificationSettings.enabled(p,cat));
+  preferences.put("notificationCategories",notify);
+  data.put("preferences",preferences);
   JSONArray widgets=new JSONArray();
   SharedPreferences wp=context.getSharedPreferences("WidgetPreferences",Context.MODE_PRIVATE);
   HashMap<Integer,Integer> ordinal=new HashMap<>();

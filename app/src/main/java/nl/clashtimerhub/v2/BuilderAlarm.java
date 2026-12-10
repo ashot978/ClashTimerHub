@@ -38,6 +38,7 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
   long source=intent.getLongExtra("sourceFinish",0L),finish=intent.getLongExtra("finish",0L);
   int pos=intent.getIntExtra("row",-1);
   if(ac==null||cat==null||id==null||name==null||source<=0||finish<=0)return;
+  if(!CategoryNotificationSettings.enabled(prefs,cat))return;
   long now=System.currentTimeMillis();
   if(!early&&now+60000L<finish)return;
   if(early&&(now+60000L<finish-lead*60000L||now>=finish))return;
@@ -45,14 +46,14 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
   boolean stillCurrent=false;
   String resolvedName=ClashNames.resolvedName(name,-1L);
   try{
-   JSONArray upgrades=new JSONArray(prefs.getString("upgrades","[]"));
+   JSONArray upgrades=BuilderBaseTimers.alarmRows(ctx,prefs);
    for(int i=0;i<upgrades.length();i++){
-    if(pos>=0&&i!=pos)continue;
+    if(pos>=0&&i!=pos&&!BuilderBaseTimers.isReminder(cat))continue;
     JSONObject row=upgrades.optJSONObject(i);if(row==null)continue;
     if(!ac.equals(row.optString("account"))||!cat.equals(row.optString("category"))
      ||!name.equals(row.optString("name"))||source!=row.optLong("finish",0L)
      ||!id.equals(row.optString("id","row-"+i)))continue;
-    stillCurrent=Math.abs(UpgradeForecast.finish(ctx,ac,cat,source)-finish)<=2000L;
+    stillCurrent=Math.abs(UpgradeForecast.finish(ctx,row)-finish)<=2000L;
     if(stillCurrent)resolvedName=ClashNames.displayName(row);
     break;
    }

@@ -8,7 +8,7 @@ import java.util.*;
 /** Atomic, account-scoped clipboard import for the floating shortcut. */
 public final class QuickSyncImporter {
  // Import Guardians alongside building and hero upgrades; entries without a timer are ignored.
- static final String[] TIMER_SECTIONS={"buildings","heroes","units","spells","siege_machines","squads","pets","traps","guardians"};
+ static final String[] TIMER_SECTIONS={"buildings","heroes","units","spells","siege_machines","squads","pets","traps","guardians","buildings2","traps2","heroes2","units2"};
  private QuickSyncImporter(){}
  public static String importJson(Context context,String raw)throws Exception{
   if(raw==null||raw.length()>10000000)throw new IllegalArgumentException("Klembord is leeg of te groot");
@@ -74,6 +74,7 @@ public final class QuickSyncImporter {
     previousCategories.add(old.optString("category"));
   }
   for(String cat:previousCategories){
+   if(BuilderBaseTimers.isUpgrade(cat))continue; // Optional village sections are merged by source section.
    boolean present="Pets".equals(cat)?json.has("pets"):
     "Laboratorium".equals(cat)?json.has("units")&&json.has("spells"):
     json.has("buildings")&&json.has("heroes")&&json.has("traps");
@@ -130,6 +131,7 @@ public final class QuickSyncImporter {
     JSONObject entry=arr.optJSONObject(i);if(entry==null)continue;
     long id=entry.optLong("data",-1);if(id<0)continue;
     String category="pets".equals(section)?"Pets":("units".equals(section)||"spells".equals(section)||"siege_machines".equals(section)||"squads".equals(section))?"Laboratorium":"Bouwers";
+    if(section.endsWith("2"))category="units2".equals(section)?CategoryNotificationSettings.BB_RESEARCH:CategoryNotificationSettings.BB_BUILDERS;
     int helperLevel="Bouwers".equals(category)?builderHelperLevel:
      "Laboratorium".equals(category)?labHelperLevel:0;
     JSONArray types=entry.optJSONArray("types");
@@ -160,7 +162,7 @@ public final class QuickSyncImporter {
   ArrayList<JSONObject> previous=new ArrayList<>();
   for(int i=0;i<oldUpgrades.length();i++){
    JSONObject old=oldUpgrades.optJSONObject(i);
-   if(old!=null&&account.equals(old.optString("account"))&&old.optBoolean("exported",false))previous.add(old);
+   if(old!=null&&account.equals(old.optString("account"))&&old.optBoolean("exported",false)&&!BuilderBaseTimers.preserveMissing(json,old))previous.add(old);
   }
   HashSet<Integer> matched=new HashSet<>();
   int newOrChanged=0;
@@ -188,7 +190,7 @@ public final class QuickSyncImporter {
   JSONArray merged=new JSONArray();
   for(int i=0;i<oldUpgrades.length();i++){
    JSONObject upgrade=oldUpgrades.optJSONObject(i);
-   if(upgrade!=null&&!(account.equals(upgrade.optString("account"))&&upgrade.optBoolean("exported",false)))merged.put(upgrade);
+   if(upgrade!=null&&(!(account.equals(upgrade.optString("account"))&&upgrade.optBoolean("exported",false))||BuilderBaseTimers.preserveMissing(json,upgrade)))merged.put(upgrade);
   }
   for(int i=0;i<parsed.length();i++)merged.put(parsed.getJSONObject(i));
   if(!playerName.isEmpty()&&!playerName.equalsIgnoreCase(account)){
@@ -235,6 +237,13 @@ public final class QuickSyncImporter {
   // duration when provided, and do not infer snacks from an absent field.
   String snackBoost=MagicSnackTracker.mergedFromExport(prefs,json,account,timestamp,now);
   if(snackBoost!=null)editor.putString(MagicSnackTracker.KEY,snackBoost);
+  // Only timestamped exports can establish authoritative Builder Base observations.
+  if(json.has("timestamp")&&json.optLong("timestamp",0)>0){
+   String base=BuilderBaseSyncState.mergedFromExport(prefs,json,account,timestamp);
+   if(base!=null)editor.putString(BuilderBaseSyncState.KEY,base);
+   String tower=ClockTowerTracker.mergedFromExport(prefs,json,account,timestamp);
+   if(tower!=null)editor.putString(ClockTowerTracker.KEY,tower);
+  }
   String extras=SyncExtras.merged(prefs,json,account,timestamp);
   if(extras!=null)editor.putString(SyncExtras.KEY,extras);
   if(!editor.commit())throw new IllegalStateException("Opslaan mislukt");
@@ -260,6 +269,7 @@ public final class QuickSyncImporter {
   timer.put("id",stable);timer.put("syncKey",key);timer.put("account",account);
   timer.put("category",category);timer.put("name",ClashNames.name(id));
   timer.put("finish",finish);timer.put("exported",true);timer.put("sourceId",id);
+  if(BuilderBaseTimers.isUpgrade(category))timer.put("exportedAt",timestamp);
   // extra=true flags a Goblin Researcher when attached to research data.
   if(extra)timer.put("extra",true);
   // helper_timer is the remaining duration of the shift ON THIS upgrade.

@@ -152,7 +152,7 @@ public class TimerWidget extends AppWidgetProvider {
   clearPrevious(ctx,mgr,prefs);
   JSONArray scheduled=new JSONArray();
   try{
-   JSONArray upgrades=new JSONArray(prefs.getString("upgrades","[]"));
+   JSONArray upgrades=BuilderBaseTimers.alarmRows(ctx,prefs);
    long now=System.currentTimeMillis();
    boolean enabled=prefs.getBoolean("notifyEnabled",true);
    boolean completion=prefs.getBoolean("notifyOnFinish",true);
@@ -164,6 +164,7 @@ public class TimerWidget extends AppWidgetProvider {
     long original=row.optLong("finish",0L);
     if(ac.isEmpty()||original<=0)continue;
     long finish=UpgradeForecast.finish(ctx,row);
+    if(!CategoryNotificationSettings.enabled(prefs,cat))continue;
     for(int kind=0;kind<2;kind++){
      cancelLegacy(ctx,mgr,id,kind);
      boolean early=kind==1;

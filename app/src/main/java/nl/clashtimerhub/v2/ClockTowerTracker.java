@@ -59,7 +59,11 @@ final class ClockTowerTracker {
    JSONArray intervals=new JSONArray();
    for(ClockTowerForecast.Interval x:state.intervals)
     intervals.put(new JSONObject().put("start",x.start).put("end",x.end));
-   all.put(account,new JSONObject().put("observedAt",state.observedAt)
+   JSONObject previous=all.optJSONObject(account);
+   long lastActive=active>0?exportedAt:previous==null?-1L:previous.optLong("lastActiveSyncAt",-1L);
+   boolean newFree=ClockTowerForecast.newFreeBoostCandidate(old,state);
+   long lastFree=newFree?exportedAt:previous==null?-1L:previous.optLong("lastFreeCandidateAt",-1L);
+   all.put(account,new JSONObject().put("lastActiveSyncAt",lastActive).put("lastFreeCandidateAt",lastFree).put("observedAt",state.observedAt)
     .put("boostEnd",state.boostEnd).put("cooldownEnd",state.cooldownEnd)
     .put("intervals",intervals));
    return all.toString();

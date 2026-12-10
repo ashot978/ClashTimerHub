@@ -10,6 +10,7 @@ final class UpgradeForecast {
   if(source==null)return 0L;
   long original=source.optLong("finish",0L);
   if(original<=0L)return original;
+  if(BuilderBaseTimers.isUpgrade(source.optString("category")))return BuilderBaseTimers.finish(ctx,source);
   return MagicSnackTracker.estimateFinish(ctx,source.optString("account",""),
    source.optString("category",""),original,
    source.optLong("helperUntil",0L),source.optInt("helperLevel",0));

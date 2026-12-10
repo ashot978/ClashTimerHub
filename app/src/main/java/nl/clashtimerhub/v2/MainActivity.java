@@ -269,7 +269,7 @@ public final class MainActivity extends Activity {
    .setPositiveButton(t("Importeren"),(d,w)->importClashData(payload))
    .setNegativeButton(t("Annuleren"),null).show();
  }
- private String snapshot(){android.content.SharedPreferences p=getPreferences(0);return p.getString("accounts","[]")+"|"+p.getString("upgrades","[]");}
+ private String snapshot(){android.content.SharedPreferences p=getPreferences(0);return p.getString("accounts","[]")+"|"+p.getString("upgrades","[]")+"|"+p.getString(BuilderBaseSyncState.KEY,"{}")+"|"+p.getString(ClockTowerTracker.KEY,"{}")+"|"+p.getString(HelperTracker.KEY,"{}");}
  private void refreshExternalImport(){String current=snapshot();if(!current.equals(lastLoadedSnapshot)){accounts.clear();upgrades.clear();load();if(!accounts.contains(selectedAccount)&&!accounts.isEmpty())selectedAccount=accounts.get(0);draw();}}
  private void load(){
   try{JSONArray a=new JSONArray(getPreferences(0).getString("accounts","[]"));for(int i=0;i<a.length();i++)accounts.add(a.getString(i));}catch(Exception ignored){}
@@ -915,6 +915,7 @@ public final class MainActivity extends Activity {
   collectionLayout.setMargins(dp(2),dp(6),dp(2),dp(8));
   detailPanel.addView(collectionButton,collectionLayout);
   showAccountHelpers(detailPanel,ac);
+  showBuilderBase(detailPanel,ac);
   CheckBox alchemist=new CheckBox(this);
   alchemist.setText(I18n.english(this)?"Alchemist available":"Alchemist beschikbaar");
   alchemist.setTextColor(0xff8be3ad);
@@ -946,6 +947,21 @@ public final class MainActivity extends Activity {
    if(list.isEmpty()){TextView none=label("Geen actieve upgrades",11);none.setTextColor(0xffa99bb8);detailPanel.addView(none);}
    else for(JSONObject o:list)addTimerRow(detailPanel,o,true,true);
   }
+ }
+ private void showBuilderBase(LinearLayout parent,String ac){
+  boolean en=I18n.english(this);
+  parent.addView(label("BUILDER BASE",15));
+  long now=System.currentTimeMillis();
+  for(String cat:new String[]{CategoryNotificationSettings.BB_BUILDERS,CategoryNotificationSettings.BB_RESEARCH}){
+   parent.addView(label(BuilderBaseTimers.categoryLabel(cat,en),13));
+   ArrayList<JSONObject> list=effectiveList(ac,cat,now);
+   if(list.isEmpty())parent.addView(label(en?"No known active upgrades":"Geen bekende actieve upgrades",11));
+   for(JSONObject row:list)addTimerRow(parent,row,true,true);
+  }
+  long tower=BuilderBaseTimers.clockReady(this,ac);
+  parent.addView(label("Clock Tower · "+(tower<0?(en?"Unknown":"Onbekend"):tower<=now?(en?"Ready (last sync)":"Klaar (laatste sync)"):finishAt(tower)),13));
+  long mine=BuilderBaseTimers.gemReady(this,ac);
+  parent.addView(label("Gem Mine · "+(mine<0?(en?"Collection time unknown":"Ophaalmoment onbekend"):mine<=now?(en?"Full (estimated)":"Vol (geschat)"):finishAt(mine)),13));
  }
  private void showAccountHelpers(LinearLayout parent,String account){
   HelperTracker.Snapshot snap=HelperTracker.forAccount(this,account);
@@ -1048,14 +1064,14 @@ public final class MainActivity extends Activity {
  }
  private void showTimeline(){
   screenContent.addView(label("TIJDLIJN · ALLE ACCOUNTS",19));
-  final String[] filters={"Alles","Bouwers","Laboratorium","Pets"};
+  final String[] filters={"Alles","Bouwers","Laboratorium","Pets",CategoryNotificationSettings.BB_BUILDERS,CategoryNotificationSettings.BB_RESEARCH};
   LinearLayout filterColumn=new LinearLayout(this);filterColumn.setOrientation(1);screenContent.addView(filterColumn);
   boolean narrow=getResources().getConfiguration().screenWidthDp<420;
   LinearLayout filterRow=null;
   for(int index=0;index<filters.length;index++){
    if(index%(narrow?2:4)==0){filterRow=new LinearLayout(this);filterRow.setOrientation(0);filterColumn.addView(filterRow,new LinearLayout.LayoutParams(-1,dp(48)));}
    String filter=filters[index];
-   Button b=new Button(this);b.setText(t("Pets".equals(filter)?"Huisdieren":filter));b.setTextSize(10);b.setAllCaps(false);
+   Button b=new Button(this);b.setText(BuilderBaseTimers.isUpgrade(filter)?"BB "+BuilderBaseTimers.categoryLabel(filter,I18n.english(this)):t("Pets".equals(filter)?"Huisdieren":filter));b.setTextSize(10);b.setAllCaps(false);
    b.setOnClickListener(v->{timelineFilter=filter;draw();});
    b.setTextColor(filter.equals(timelineFilter)?0xffffd88a:0xffd5c9e2);
    filterRow.addView(b,new LinearLayout.LayoutParams(0,dp(44),1));
@@ -1193,6 +1209,16 @@ public final class MainActivity extends Activity {
   CheckBox completed=new CheckBox(this);
   completed.setText(t("Melding zodra upgrade klaar is"));completed.setChecked(prefs.getBoolean("notifyOnFinish",true));
   panel.addView(completed);
+  final LinkedHashMap<String,CheckBox> categoryChecks=new LinkedHashMap<>();
+  final boolean en=I18n.english(this);
+  for(String[] group:new String[][]{CategoryNotificationSettings.HOME,CategoryNotificationSettings.BUILDER_BASE}){
+   panel.addView(label(group==CategoryNotificationSettings.HOME?"Home Village":"Builder Base",14));
+   for(String key:group){
+    CheckBox check=new CheckBox(this);
+    check.setText(BuilderBaseTimers.categoryLabel(key,en));check.setChecked(CategoryNotificationSettings.enabled(prefs,key));
+    panel.addView(check);categoryChecks.put(key,check);
+   }
+  }
   panel.addView(label("Waarschuw mij zoveel minuten vooraf (0 = uit)",13));
   EditText lead=new EditText(this);
   lead.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);lead.setSingleLine(true);
@@ -1217,9 +1243,10 @@ public final class MainActivity extends Activity {
     int minutes=15;
     try{minutes=Integer.parseInt(lead.getText().toString().trim());}catch(Exception ignored){}
     minutes=Math.max(0,Math.min(10080,minutes));
-    prefs.edit().putBoolean("notifyEnabled",enabled.isChecked())
-     .putBoolean("notifyOnFinish",completed.isChecked())
-     .putInt("notifyLeadMinutes",minutes).apply();
+    android.content.SharedPreferences.Editor settings=prefs.edit().putBoolean("notifyEnabled",enabled.isChecked())
+     .putBoolean("notifyOnFinish",completed.isChecked()).putInt("notifyLeadMinutes",minutes);
+    for(Map.Entry<String,CheckBox> entry:categoryChecks.entrySet())settings.putBoolean(CategoryNotificationSettings.key(entry.getKey()),entry.getValue().isChecked());
+    settings.apply();
     TimerWidget.schedule(this);toast(t("Meldingen opgeslagen"));
    })
    .setNeutralButton(t("Android-instellingen"),(d,w)->{
@@ -1291,6 +1318,8 @@ public final class MainActivity extends Activity {
   edit.putBoolean("notifyEnabled",preferences.optBoolean("notifyEnabled",true));
   edit.putBoolean("notifyOnFinish",preferences.optBoolean("notifyOnFinish",true));
   edit.putInt("notifyLeadMinutes",Math.max(0,Math.min(10080,preferences.optInt("notifyLeadMinutes",15))));
+  JSONObject notify=preferences.optJSONObject("notificationCategories");
+  if(notify!=null)for(String[] group:new String[][]{CategoryNotificationSettings.HOME,CategoryNotificationSettings.BUILDER_BASE})for(String cat:group)if(notify.has(cat))edit.putBoolean(CategoryNotificationSettings.key(cat),notify.optBoolean(cat,CategoryNotificationSettings.defaultEnabled(cat)));
    edit.apply();
  }
  private void restoreWidgetSettings(JSONArray widgets){
@@ -1346,6 +1375,8 @@ public final class MainActivity extends Activity {
      getPreferences(0).edit()
        .putString("playerTags",data.optJSONObject("playerTags")==null?"{}":data.optJSONObject("playerTags").toString())
        .putString("accountNames",data.optJSONObject("accountNames")==null?"{}":data.optJSONObject("accountNames").toString())
+       .putString(BuilderBaseSyncState.KEY,data.optJSONObject(BuilderBaseSyncState.KEY)==null?"{}":data.optJSONObject(BuilderBaseSyncState.KEY).toString())
+       .putString(ClockTowerTracker.KEY,data.optJSONObject(ClockTowerTracker.KEY)==null?"{}":data.optJSONObject(ClockTowerTracker.KEY).toString())
        .putString("maxedCategories",data.optJSONObject("maxedCategories")==null?"{}":data.optJSONObject("maxedCategories").toString())
        .putString(SyncExtras.KEY,data.optJSONObject("syncExtrasByAccount")==null?"{}":data.optJSONObject("syncExtrasByAccount").toString())
        .putString(HelperTracker.KEY,data.optJSONObject("helpersByAccount")==null?"{}":data.optJSONObject("helpersByAccount").toString())
