@@ -29,6 +29,29 @@ public class VillageExportCategoryCoverageTest {
     imported.contains(base));
  }
 
+ @Test public void bothVillagesAreImportedExactlyOnce(){
+  Set<String> home=new HashSet<>(Arrays.asList(HOME_VILLAGE_TIMER_SECTIONS));
+  Set<String> base=new HashSet<>(Arrays.asList(QuickSyncImporter.BUILDER_BASE_TIMER_SECTIONS));
+  assertEquals(new HashSet<>(Arrays.asList(BUILDER_BASE_SECTIONS)),base);
+  assertEquals(BUILDER_BASE_SECTIONS.length,QuickSyncImporter.BUILDER_BASE_TIMER_SECTIONS.length);
+  assertTrue(java.util.Collections.disjoint(home,base));
+  home.addAll(base);
+  String[] combined=QuickSyncImporter.allTimerSections();
+  assertEquals(home.size(),combined.length);
+  assertEquals(home,new HashSet<>(Arrays.asList(combined)));
+ }
+
+ @Test public void eachSectionMapsToItsOwnVillageCategory(){
+  for(String section:new String[]{"buildings2","traps2","heroes2"})
+   assertEquals(CategoryNotificationSettings.BB_BUILDERS,QuickSyncImporter.categoryForSection(section));
+  assertEquals(CategoryNotificationSettings.BB_RESEARCH,QuickSyncImporter.categoryForSection("units2"));
+  for(String section:new String[]{"buildings","traps","heroes","guardians"})
+   assertEquals(CategoryNotificationSettings.HOME_BUILDERS,QuickSyncImporter.categoryForSection(section));
+  for(String section:new String[]{"units","spells","siege_machines","squads"})
+   assertEquals(CategoryNotificationSettings.HOME_RESEARCH,QuickSyncImporter.categoryForSection(section));
+  assertEquals(CategoryNotificationSettings.HOME_PETS,QuickSyncImporter.categoryForSection("pets"));
+ }
+
  @Test public void guardiansAreImportedAndLoggerNameIsRecognized(){
   assertTrue(Arrays.asList(QuickSyncImporter.TIMER_SECTIONS).contains("guardians"));
   assertEquals("Logger",ClashNames.name(107000008L));

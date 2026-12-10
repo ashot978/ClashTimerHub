@@ -8,7 +8,25 @@ import java.util.*;
 /** Atomic, account-scoped clipboard import for the floating shortcut. */
 public final class QuickSyncImporter {
  // Import Guardians alongside building and hero upgrades; entries without a timer are ignored.
- static final String[] TIMER_SECTIONS={"buildings","heroes","units","spells","siege_machines","squads","pets","traps","guardians","buildings2","traps2","heroes2","units2"};
+ static final String[] TIMER_SECTIONS={"buildings","heroes","units","spells","siege_machines","squads","pets","traps","guardians"};
+ static final String[] BUILDER_BASE_TIMER_SECTIONS={"buildings2","traps2","heroes2","units2"};
+ /** Keep the existing Home Village source contract, with a separate Builder Base group. */
+ static String[] allTimerSections(){
+  String[] all=Arrays.copyOf(TIMER_SECTIONS,TIMER_SECTIONS.length+BUILDER_BASE_TIMER_SECTIONS.length);
+  System.arraycopy(BUILDER_BASE_TIMER_SECTIONS,0,all,TIMER_SECTIONS.length,BUILDER_BASE_TIMER_SECTIONS.length);
+  return all;
+ }
+ /** Both villages have independent builder/research category identities. */
+ static String categoryForSection(String section){
+  switch(section){
+   case "buildings2":case "traps2":case "heroes2":return CategoryNotificationSettings.BB_BUILDERS;
+   case "units2":return CategoryNotificationSettings.BB_RESEARCH;
+   case "pets":return "Pets";
+   case "units":case "spells":case "siege_machines":case "squads":return "Laboratorium";
+   case "buildings":case "heroes":case "traps":case "guardians":return "Bouwers";
+   default:throw new IllegalArgumentException("Unknown timer section: "+section);
+  }
+ }
  private QuickSyncImporter(){}
  public static synchronized String importJson(Context context,String raw)throws Exception{
   if(raw==null||raw.length()>10000000)throw new IllegalArgumentException("Klembord is leeg of te groot");
@@ -17,7 +35,7 @@ public final class QuickSyncImporter {
   JSONObject json=new JSONObject(raw.substring(start,end+1));
   // Reject truncated or malformed snapshots before touching previously stored timers.
   int availableSections=0;
-  for(String section:TIMER_SECTIONS){
+  for(String section:allTimerSections()){
    if(!json.has(section))continue;
    if(!(json.opt(section) instanceof JSONArray))
     throw new IllegalArgumentException("Ongeldige sectie: "+section+". Bestaande timers blijven behouden.");
@@ -124,14 +142,13 @@ public final class QuickSyncImporter {
    else if(kind==93000001L)labHelperLevel=level;
   }
   JSONArray parsed=new JSONArray();
-  String[] sections=TIMER_SECTIONS;
+  String[] sections=allTimerSections();
   for(String section:sections){
    JSONArray arr=json.optJSONArray(section);if(arr==null)continue;
    for(int i=0;i<arr.length();i++){
     JSONObject entry=arr.optJSONObject(i);if(entry==null)continue;
     long id=entry.optLong("data",-1);if(id<0)continue;
-    String category="pets".equals(section)?"Pets":("units".equals(section)||"spells".equals(section)||"siege_machines".equals(section)||"squads".equals(section))?"Laboratorium":"Bouwers";
-    if(section.endsWith("2"))category="units2".equals(section)?CategoryNotificationSettings.BB_RESEARCH:CategoryNotificationSettings.BB_BUILDERS;
+    String category=categoryForSection(section);
     int helperLevel="Bouwers".equals(category)?builderHelperLevel:
      "Laboratorium".equals(category)?labHelperLevel:0;
     JSONArray types=entry.optJSONArray("types");
