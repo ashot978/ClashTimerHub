@@ -130,11 +130,11 @@ public final class AllTimersTestService extends RemoteViewsService {
     if(!visible[i])continue;
     long finish=a.finishFor(i);boolean active=showCountdownFrame(finish,now);
     int ready=a.readyFor(i);
-    rv.setTextViewText(icon,i==7&&a.gemCount>=0?"💎 "+a.gemCount+"/"+a.gemCapacity:icons[i]+(ready>0?" "+ready+"✓":""));
+    rv.setTextViewText(icon,i==7?"💎":icons[i]+(ready>0?" "+ready+"✓":""));
     rv.setContentDescription(group,i==7?(I18n.english(ctx)?"Gem Mine · estimated · tap to register collection":"Gem Mine · schatting · tik om ophalen te registreren"):labels[i]);
     rv.setViewVisibility(clock,active?View.VISIBLE:View.GONE);
     rv.setViewVisibility(idle,active?View.GONE:View.VISIBLE);
-    rv.setViewVisibility(end,active?View.VISIBLE:View.GONE);
+    rv.setViewVisibility(end,active||(i==7&&a.gemCount>=0)?View.VISIBLE:View.GONE);
     String status=!a.knownFor(i)?(i==7&&a.gemLevel>0?"Lv "+a.gemLevel+" · ?":"?"):
      a.maxFor(i)&&ready==0?"✓ MAX":ready>0?(I18n.english(ctx)?"Ready":"Klaar"):"—";
     rv.setTextViewText(idle,status);
@@ -142,9 +142,10 @@ public final class AllTimersTestService extends RemoteViewsService {
     if(active){
      rv.setChronometer(clock,SystemClock.elapsedRealtime()+finish-now,null,true);
      rv.setChronometerCountDown(clock,true);
-     rv.setTextViewText(end,AllTimersTestData.compactEnd(ctx,finish,now));
+     rv.setTextViewText(end,i==7&&a.gemCount>=0?a.gemCount+"/"+a.gemCapacity:AllTimersTestData.compactEnd(ctx,finish,now));
      rv.setTextColor(clock,a.boostedFor(i)?GREEN:GOLD);
     }
+    if(i==7&&a.gemCount>=0&&!active)rv.setTextViewText(end,a.gemCount+"/"+a.gemCapacity);
     setTimerOutline(rv,clock,active&&highlight!=null&&highlight.matches(a.key,AllTimersWidgetSettings.CATEGORIES[i],finish));
     Intent tap=new Intent().putExtra("account",a.key);
     if(i==7)tap.putExtra(GemMineActivity.ACCOUNT,a.key);
