@@ -535,6 +535,9 @@ public final class MainActivity extends Activity {
   settingsItem(language,I18n.flag(this),"Taal",I18n.flag(this)+"  "+I18n.label(this),()->chooseLanguage());
   LinearLayout sync=settingsSection(left,"↻  SYNCHRONISATIE","Accounts bijwerken zonder Clash te verlaten");
   settingsItem(sync,"⚔","Zwevende Sync-knop",getPreferences(0).getBoolean("floatingEnabled",false)?"Actief · tik = sync · dubbel tik = export":"Uit · tik om in te schakelen",()->{toggleFloatingSync();draw();});
+  settingsItem(sync,"💎",I18n.english(this)?"Floating Gem Mine button":"Zwevende Gem Mine-knop",
+   FloatingControls.enabled(this,true)?(I18n.english(this)?"On · tap to register collection":"Aan · tik om ophalen te registreren"):(I18n.english(this)?"Off · tap to enable":"Uit · tik om in te schakelen"),
+   ()->{FloatingControls.toggle(this,true);draw();});
   settingsItem(sync,"▤","Synchroniseer vanaf klembord","Importeer een gekopieerde Clash-export",()->importClipboard());
   LinearLayout notifications=settingsSection(left,"♧  MELDINGEN","Upgrade-alarmen en tests");
   settingsItem(notifications,"♧","Meldingen instellen","Gereedmelding en waarschuwingen",()->notificationSettings());
@@ -1160,40 +1163,7 @@ public final class MainActivity extends Activity {
   else card.setOnClickListener(v->{selectedAccount=o.optString("account");activeTab=0;draw();});
  }
  private void toggleFloatingSync(){
-  android.content.SharedPreferences prefs=getPreferences(0);
-  boolean active=prefs.getBoolean("floatingEnabled",false);
-  Intent service=new Intent(this,FloatingSyncService.class);
-  if(active){
-   prefs.edit().putBoolean("floatingEnabled",false).commit();
-   stopService(service);
-   WidgetV7.updateAll(this);
-   AllTimersTestWidget.updateSyncStatus(this);
-   toast("Zwevende plakknop uitgeschakeld");
-   return;
-  }
-  if(!android.provider.Settings.canDrawOverlays(this)){
-   new android.app.AlertDialog.Builder(this)
-    .setTitle(t("Zwevende plakknop"))
-    .setMessage(t("Geef Clash Timer Hub toestemming om over andere apps te worden weergegeven. Kom daarna terug en tik nogmaals op de knop."))
-    .setPositiveButton(t("Toestemming geven"),(d,w)->{
-     Intent i=new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+getPackageName()));
-     startActivity(i);
-    }).setNegativeButton(t("Annuleren"),null).show();
-   return;
-  }
-  try{
-   if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(service);
-   else startService(service);
-   prefs.edit().putBoolean("floatingEnabled",true).commit();
-   WidgetV7.updateAll(this);
-   AllTimersTestWidget.updateSyncStatus(this);
-   toast("Zwevende plakknop ingeschakeld");
-  }catch(Exception e){
-   prefs.edit().putBoolean("floatingEnabled",false).commit();
-   WidgetV7.updateAll(this);
-   AllTimersTestWidget.updateSyncStatus(this);
-   toast("Kan zwevende knop niet starten: "+e.getMessage());
-  }
+  FloatingControls.toggle(this,false);
  }
  private void sendTestNotification(){
   if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){

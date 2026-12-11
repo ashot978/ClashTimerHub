@@ -14,6 +14,7 @@ import android.widget.*;
 public final class FloatingSyncService extends Service {
  private WindowManager manager;
  private View bubble,gemBubble;
+ private GemMineDialog gemDialog;
  private WindowManager.LayoutParams gemParams;
  private WindowManager.LayoutParams params;
  private static final int CHANNEL_ID=11;
@@ -57,14 +58,21 @@ public final class FloatingSyncService extends Service {
   if(Build.VERSION.SDK_INT>=29)startForeground(CHANNEL_ID,nb.build(),android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
   else startForeground(CHANNEL_ID,nb.build());
   manager=(WindowManager)getSystemService(WINDOW_SERVICE);
+  initSyncPosition();
+ }
+ private void initSyncPosition(){
+  int size=dp(52);
+  params=new WindowManager.LayoutParams(size,size,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+  params.gravity=Gravity.TOP|Gravity.START;
+  android.util.DisplayMetrics m=getResources().getDisplayMetrics();
+  android.content.SharedPreferences preferences=AppData.prefs(this);
+  params.x=Math.max(0,Math.min(m.widthPixels-size,preferences.getInt("floatingX",m.widthPixels-size)));
+  params.y=Math.max(0,Math.min(m.heightPixels-size,preferences.getInt("floatingY",m.heightPixels/3)));
+ }
+ private void addSyncBubble(){
+  if(manager==null||bubble!=null||params==null)return;
   TextView view=new TextView(this);view.setText("⚔");view.setTextSize(23);view.setTextColor(Color.WHITE);view.setGravity(Gravity.CENTER);
   GradientDrawable bg=new GradientDrawable();bg.setColor(0xff6840a0);bg.setCornerRadius(100);view.setBackground(bg);view.setAlpha(.88f);
-  int size=(int)(52*getResources().getDisplayMetrics().density);
-  params=new WindowManager.LayoutParams(size,size,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
-  params.gravity=Gravity.TOP|Gravity.START;params.x=getResources().getDisplayMetrics().widthPixels-size;params.y=getResources().getDisplayMetrics().heightPixels/3;
-  android.content.SharedPreferences preferences=AppData.prefs(this);
-  params.x=Math.max(0,preferences.getInt("floatingX",params.x));
-  params.y=Math.max(0,preferences.getInt("floatingY",params.y));
   view.setOnTouchListener(new View.OnTouchListener(){
    float startX,startY;int originalX,originalY;boolean moved;
    @Override public boolean onTouch(View v,MotionEvent e){
@@ -110,17 +118,39 @@ public final class FloatingSyncService extends Service {
     return false;
    }
   });
-  bubble=view;manager.addView(bubble,params);
-  addGemBubble();
+  manager.addView(view,params);bubble=view;
   view.getViewTreeObserver().addOnWindowFocusChangeListener(focused->{
    if(focused&&syncReading)scheduleRead();
   });
-  AppData.prefs(this).edit().putBoolean("floatingEnabled",true).apply();
-  WidgetV7.updateAll(this);
-  AllTimersTestWidget.updateSyncStatus(this);
  }
- /** An independent collection shortcut, shown alongside Sync while the
-  * existing overlay is enabled. Moving Sync moves both shortcuts together. */
+ /** Reconcile actual windows with the two independent switches. */
+ private void reconcileBubbles(){
+  if(manager==null||params==null)return;
+  if(FloatingControls.enabled(this,false)){
+   if(bubble==null)try{addSyncBubble();}
+   catch(RuntimeException error){
+    AppData.prefs(this).edit().putBoolean(FloatingControls.SYNC,false).commit();
+    android.util.Log.w("ClashTimerHub","Sync overlay unavailable",error);
+   }
+  }else removeSyncBubble();
+  if(FloatingControls.enabled(this,true)){
+   if(gemBubble==null)addGemBubble();
+   else positionGemBubble();
+  }else removeGemBubble();
+  FloatingControls.refresh(this);
+  if(!FloatingControls.any(this))stopSelf();
+ }
+ private void removeSyncBubble(){
+  cancelHold();cancelTap();releaseOverlayFocus();hideDropTarget();clearFeedback();
+  if(manager!=null&&bubble!=null)try{manager.removeView(bubble);}catch(RuntimeException ignored){}
+  bubble=null;
+ }
+ private void removeGemBubble(){
+  if(gemDialog!=null){gemDialog.dismiss();gemDialog=null;}
+  if(manager!=null&&gemBubble!=null)try{manager.removeView(gemBubble);}catch(RuntimeException ignored){}
+  gemBubble=null;gemParams=null;
+ }
+ /** A separate user-controlled collection overlay, with no Activity launch. */
  private void addGemBubble(){
   if(manager==null||params==null)return;
   TextView gem=new TextView(this);
@@ -137,19 +167,57 @@ public final class FloatingSyncService extends Service {
    if(shuttingDown||syncReading)return;
    cancelTap();
    try{
-    Intent collect=new Intent(this,GemMineActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-    startActivity(collect);
+    if(gemDialog!=null)gemDialog.dismiss();
+    gemDialog=new GemMineDialog(this,true,()->{});
+    gemDialog.show(new Intent());
    }catch(RuntimeException error){
     android.util.Log.w("ClashTimerHub","Gem Mine overlay could not open",error);
-    Toast.makeText(this,I18n.english(this)?"Open Gem Mine from the widget.":"Open Gem Mine via de widget.",Toast.LENGTH_SHORT).show();
+    if(gemDialog!=null){gemDialog.dismiss();gemDialog=null;}
+    Toast.makeText(this,I18n.english(this)?"Could not show Gem Mine overlay.":"Kon Gem Mine-overlay niet tonen.",Toast.LENGTH_SHORT).show();
+   }
+  });
+  gem.setOnLongClickListener(v->{
+   AppData.prefs(this).edit().putBoolean(FloatingControls.GEM,false).commit();
+   reconcileBubbles();return true;
+  });
+  gem.setOnTouchListener(new View.OnTouchListener(){
+   float x,y;int ox,oy;boolean moved;
+   @Override public boolean onTouch(View v,MotionEvent event){
+    if(bubble!=null||gemParams==null)return false;
+    switch(event.getActionMasked()){
+     case MotionEvent.ACTION_DOWN:
+      x=event.getRawX();y=event.getRawY();ox=gemParams.x;oy=gemParams.y;moved=false;return false;
+     case MotionEvent.ACTION_MOVE:
+      int dx=(int)(event.getRawX()-x),dy=(int)(event.getRawY()-y);
+      if(Math.abs(dx)>dp(10)||Math.abs(dy)>dp(10))moved=true;
+      if(!moved)return false;
+      v.cancelLongPress();v.setPressed(false);
+      android.util.DisplayMetrics m=getResources().getDisplayMetrics();
+      gemParams.x=Math.max(0,Math.min(m.widthPixels-gemParams.width,ox+dx));
+      gemParams.y=Math.max(0,Math.min(m.heightPixels-gemParams.height,oy+dy));
+      try{manager.updateViewLayout(v,gemParams);}catch(RuntimeException ignored){}
+      return true;
+     case MotionEvent.ACTION_UP:
+      if(!moved)return false;
+      AppData.prefs(FloatingSyncService.this).edit().putInt("floatingGemX",gemParams.x).putInt("floatingGemY",gemParams.y).apply();
+      v.setPressed(false);return true;
+     case MotionEvent.ACTION_CANCEL:v.setPressed(false);return moved;
+    }
+    return false;
    }
   });
   try{manager.addView(gem,gemParams);gemBubble=gem;}
-  catch(RuntimeException error){gemParams=null;android.util.Log.w("ClashTimerHub","Gem Mine overlay unavailable",error);}
+  catch(RuntimeException error){gemParams=null;AppData.prefs(this).edit().putBoolean(FloatingControls.GEM,false).commit();android.util.Log.w("ClashTimerHub","Gem Mine overlay unavailable",error);}
  }
  private void updateGemPosition(){
   if(gemParams==null||params==null)return;
   android.util.DisplayMetrics m=getResources().getDisplayMetrics();
+  if(bubble==null){
+   android.content.SharedPreferences p=AppData.prefs(this);
+   gemParams.x=Math.max(0,Math.min(m.widthPixels-gemParams.width,p.getInt("floatingGemX",params.x)));
+   gemParams.y=Math.max(0,Math.min(m.heightPixels-gemParams.height,p.getInt("floatingGemY",params.y)));
+   return;
+  }
   int gap=dp(6),right=params.x+params.width+gap,left=params.x-gemParams.width-gap;
   gemParams.y=params.y;
   if(right+gemParams.width<=m.widthPixels)gemParams.x=right;
@@ -241,12 +309,9 @@ public final class FloatingSyncService extends Service {
  }
  private void disableBubble(){
   if(shuttingDown)return;
-  shuttingDown=true;cancelHold();cancelTap();releaseOverlayFocus();hideDropTarget();
-  AppData.prefs(this).edit().putBoolean("floatingEnabled",false).apply();
-  WidgetV7.updateAll(this);
-  AllTimersTestWidget.updateSyncStatus(this);
+  AppData.prefs(this).edit().putBoolean(FloatingControls.SYNC,false).commit();
+  reconcileBubbles();
   Toast.makeText(this,I18n.tr(this,"Zwevende plakknop uitgeschakeld"),Toast.LENGTH_SHORT).show();
-  stopSelf();
  }
  /** Temporarily focus the small floating window to read the clipboard.
   * No Activity is launched: Clash remains visible during a one-tap Sync.
@@ -410,7 +475,9 @@ public final class FloatingSyncService extends Service {
   },1200);
  }
  @Override public int onStartCommand(Intent intent,int flags,int startId){
-  if(intent!=null&&ACTION_IMPORT_RESULT.equals(intent.getAction())&&!shuttingDown){
+  if(!Settings.canDrawOverlays(this)||!FloatingControls.any(this)){stopSelf();return START_NOT_STICKY;}
+  reconcileBubbles();
+  if(intent!=null&&ACTION_IMPORT_RESULT.equals(intent.getAction())&&!shuttingDown&&bubble!=null){
    boolean success=intent.getBooleanExtra(EXTRA_IMPORT_SUCCESS,false);
    String message=intent.getStringExtra(EXTRA_IMPORT_MESSAGE);
    flashBubble(success);
@@ -420,14 +487,8 @@ public final class FloatingSyncService extends Service {
   return START_STICKY;
  }
  @Override public void onDestroy(){
-  cancelHold();cancelTap();releaseOverlayFocus();hideDropTarget();clearFeedback();
-  if(manager!=null&&bubble!=null){
-   try{manager.removeView(bubble);}catch(RuntimeException ignored){}
-  }
-  if(manager!=null&&gemBubble!=null){
-   try{manager.removeView(gemBubble);}catch(RuntimeException ignored){}
-  }
-  gemBubble=null;gemParams=null;
+  shuttingDown=true;
+  removeGemBubble();removeSyncBubble();
   // Do not overwrite the latest requested state: a rapid OFF -> ON may
   // have already started a replacement service while this one is stopping.
   WidgetV7.updateAll(this);

@@ -59,7 +59,6 @@ public final class AllTimersTestService extends RemoteViewsService {
   private final ArrayList<AllTimersTestData.Account> accounts=new ArrayList<>();
   private String[] columns={AllTimersWidgetSettings.LAB,AllTimersWidgetSettings.PETS,AllTimersWidgetSettings.BUILDERS};
   private int layoutMode=1; // 0 narrow, 1 compact, 2 wide.
-  private boolean twoLines;
   private boolean[] visible;
   Factory(Context c,int id){ctx=c;widgetId=id;}
   @Override public void onCreate(){onDataSetChanged();}
@@ -69,9 +68,7 @@ public final class AllTimersTestService extends RemoteViewsService {
    accounts.addAll(AllTimersWidgetSettings.visibleAccounts(ctx,widgetId,snapshot));
    columns=AllTimersWidgetSettings.order(ctx,widgetId);
    layoutMode=AllTimersTestWidget.layoutMode(ctx,widgetId);
-   twoLines=AllTimersWidgetSettings.twoLines(ctx,widgetId);
    visible=AllTimersWidgetSettings.visibility(ctx,widgetId);
-   if(twoLines)columns=AllTimersWidgetSettings.twoLineOrder(ctx,widgetId);
   }
   @Override public void onDestroy(){accounts.clear();}
   @Override public int getCount(){return accounts.size();}
@@ -79,14 +76,12 @@ public final class AllTimersTestService extends RemoteViewsService {
    if(position<0||position>=accounts.size())return null;
    AllTimersTestData.Account a=accounts.get(position);
    long now=System.currentTimeMillis();
-   boolean combined=AllTimersWidgetSettings.unified(visible);
-   boolean wide=layoutMode==2&&!twoLines;
+   boolean combined=AllTimersWidgetSettings.villageVisible(visible,1);
+   boolean wide=layoutMode==2;
    int layout=combined?
-    (twoLines?R.layout.widget_all_timers_combined_two_line:
-     layoutMode==2?R.layout.widget_all_timers_combined_wide:
+    (wide?R.layout.widget_all_timers_combined_wide:
       layoutMode==1?R.layout.widget_all_timers_combined_compact:R.layout.widget_all_timers_combined_narrow):
-    (twoLines?R.layout.widget_all_timers_account_two_line:
-     layoutMode==2?R.layout.widget_all_timers_account_wide:
+    (wide?R.layout.widget_all_timers_account_wide:
       layoutMode==1?R.layout.widget_all_timers_account_compact:R.layout.widget_all_timers_account_narrow);
    RemoteViews rv=new RemoteViews(ctx.getPackageName(),layout);
    NextTimerHighlight.Selection highlight=NextTimerHighlight.find(accounts,visible,now);
@@ -216,7 +211,7 @@ public final class AllTimersTestService extends RemoteViewsService {
    rv.setViewVisibility(clock,active?View.VISIBLE:View.GONE);
    rv.setViewVisibility(idle,active?View.GONE:View.VISIBLE);
    rv.setTextViewText(idle,compactIdleLabel(checkedMax,pendingSync,I18n.english(ctx)));
-   if(active)rv.setTextViewText(end,!twoLines&&layoutMode==2?
+   if(active)rv.setTextViewText(end,layoutMode==2?
     AllTimersTestData.endTime(ctx,finish,now):AllTimersTestData.compactEnd(ctx,finish,now));
    if(active){
     // This is the predicted REAL completion time. Never speed the Chronometer

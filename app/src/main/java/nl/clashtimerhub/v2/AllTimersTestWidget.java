@@ -51,7 +51,7 @@ public final class AllTimersTestWidget extends AppWidgetProvider {
     if(Build.VERSION.SDK_INT>=31){
      int mode=layoutMode(ctx,id);
      boolean[] visible=AllTimersWidgetSettings.visibility(ctx,id);
-     int rowDp=AllTimersWidgetSettings.accountRowDp(visible,mode,AllTimersWidgetSettings.twoLines(ctx,id));
+     int rowDp=AllTimersWidgetSettings.accountRowDp(visible,mode);
      int requestedHeight=widgetHeight(ctx,id);
      int available=Math.max(56,requestedHeight-99);
      int target=Math.max(56,Math.min(shown.size()*rowDp+2,available));
@@ -77,12 +77,10 @@ public final class AllTimersTestWidget extends AppWidgetProvider {
     Intent toggle=new Intent(ctx,WidgetSyncReceiver.class).setAction(WidgetSyncReceiver.TOGGLE);
     rv.setOnClickPendingIntent(R.id.all_timers_sync,PendingIntent.getBroadcast(ctx,
      949300+id,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-    Intent gem=new Intent(ctx,GemMineActivity.class).setAction("nl.clashtimerhub.v2.GEM_MINE_"+id)
-     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    rv.setOnClickPendingIntent(R.id.all_timers_gem,PendingIntent.getActivity(ctx,949400+id,gem,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-    // Collection is an independent action, not a timer visibility setting.
-    rv.setViewVisibility(R.id.all_timers_gem,android.view.View.VISIBLE);
-    rv.setTextColor(R.id.all_timers_sync,floating?0xff8be3ad:0xffcbb5d9);
+    Intent gem=new Intent(ctx,WidgetSyncReceiver.class).setAction(WidgetSyncReceiver.TOGGLE_GEM);
+    rv.setOnClickPendingIntent(R.id.all_timers_gem,PendingIntent.getBroadcast(ctx,949400+id,gem,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+    rv.setViewVisibility(R.id.all_timers_gem,AllTimersWidgetSettings.showGemControl(ctx,id)?android.view.View.VISIBLE:android.view.View.GONE);
+    setFloatingButtons(ctx,rv);
     manager.updateAppWidget(id,rv);
    }catch(Exception error){android.util.Log.e("ClashTimerHub","All Timers widget error",error);}
   }
@@ -97,13 +95,18 @@ public final class AllTimersTestWidget extends AppWidgetProvider {
  static void updateSyncStatus(Context ctx){
   AppWidgetManager manager=AppWidgetManager.getInstance(ctx);
   int[] ids=manager.getAppWidgetIds(new ComponentName(ctx,AllTimersTestWidget.class));
-  boolean enabled=AppData.prefs(ctx).getBoolean("floatingEnabled",false);
   for(int id:ids){
    RemoteViews update=new RemoteViews(ctx.getPackageName(),R.layout.widget_all_timers_test);
-   update.setTextViewText(R.id.all_timers_sync,"Sync "+(enabled?"ON":"OFF"));
-   update.setTextColor(R.id.all_timers_sync,enabled?0xff8be3ad:0xffcbb5d9);
+   setFloatingButtons(ctx,update);
    manager.partiallyUpdateAppWidget(id,update);
   }
+ }
+ private static void setFloatingButtons(Context ctx,RemoteViews rv){
+  boolean sync=FloatingControls.enabled(ctx,false),gem=FloatingControls.enabled(ctx,true);
+  rv.setTextViewText(R.id.all_timers_sync,"Sync "+(sync?"ON":"OFF"));
+  rv.setTextColor(R.id.all_timers_sync,sync?0xff8be3ad:0xffcbb5d9);
+  rv.setTextViewText(R.id.all_timers_gem,"💎 Gem Mine "+(gem?"ON":"OFF"));
+  rv.setTextColor(R.id.all_timers_gem,gem?0xff8be3ad:0xffcbb5d9);
  }
  /** Read launcher sizing from the same options as the account RemoteViews service. */
  static int layoutMode(Context ctx,int id){
@@ -216,7 +219,7 @@ public final class AllTimersTestWidget extends AppWidgetProvider {
    String account=intent.getStringExtra("account");
    if(account==null||!registered(ctx,account))return;
    if(account.equals(intent.getStringExtra(GemMineActivity.ACCOUNT))){
-    Intent collect=new Intent(ctx,GemMineActivity.class).putExtra(GemMineActivity.ACCOUNT,account).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    Intent collect=new Intent(ctx,GemMineActivity.class).putExtra(GemMineActivity.ACCOUNT,account).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
     ctx.startActivity(collect);return;
    }
    Intent open=new Intent(ctx,MainActivity.class);

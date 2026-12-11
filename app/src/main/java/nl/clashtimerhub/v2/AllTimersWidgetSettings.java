@@ -40,15 +40,19 @@ final class AllTimersWidgetSettings {
   for(int i=from;i<from+2;i++)if(selected(visible,i))return true;
   return false;
  }
- static int accountRowDp(boolean[] visible,int mode,boolean twoLines){
-  int homeDp=twoLines?49:mode==2?31:mode==1?49:71;
-  if(!unified(visible))return homeDp;
-  boolean home=villageVisible(visible,0),wide=mode==2&&!twoLines;
-  int height=home?homeDp:22; // Original row incl. its margin/divider, or name + divider.
-  int bbDp=wide?29:twoLines||mode==1?24:22;
-  if(builderBaseRowVisible(visible,wide,0))height+=bbDp;
-  if(!wide&&builderBaseRowVisible(visible,false,1))height+=bbDp;
+ static int accountRowDp(boolean[] visible,int mode){
+  int standalone=mode==2?31:mode==1?49:71;
+  if(!villageVisible(visible,1))return standalone;
+  boolean home=villageVisible(visible,0),wide=mode==2;
+  int height=(home?(wide?20:mode==1?45:65):20)+1; // One divider per account.
+  if(builderBaseRowVisible(visible,wide,0))height+=20;
+  if(!wide&&builderBaseRowVisible(visible,false,1))height+=20;
   return height;
+ }
+ // Legacy callers cannot restore the removed manual two-line mode.
+ static int accountRowDp(boolean[] visible,int mode,boolean ignored){return accountRowDp(visible,mode);}
+ static boolean showGemControl(Context ctx,int id){
+  return preferences(ctx).getBoolean(key("gemControl",id),true);
  }
  static int actionableCount(AllTimersTestData.Account a,boolean[] visible){
   int count=0;
@@ -101,7 +105,7 @@ final class AllTimersWidgetSettings {
   return preferences(ctx).getBoolean(key("liveCountdowns",id),true);
  }
  static boolean twoLines(Context ctx,int id){
-  return preferences(ctx).getInt(key("rowLines",id),SINGLE_LINE)==TWO_LINES;
+  return false; // Layout now adapts automatically to widget width.
  }
  static boolean all(Context ctx,int id){return preferences(ctx).getBoolean(key("all",id),true);}
  static ArrayList<String> manualAccounts(Context ctx,int id,List<String> current){
@@ -173,7 +177,7 @@ final class AllTimersWidgetSettings {
  }
  static void delete(Context ctx,int id){
   SharedPreferences.Editor e=preferences(ctx).edit();
-  for(String field:new String[]{"columns","sort","rowLines","topCategory","liveCountdowns","all","selected","accountsOrder","helpers"})
+  for(String field:new String[]{"columns","sort","rowLines","topCategory","liveCountdowns","all","selected","accountsOrder","helpers","gemControl"})
    e.remove(key(field,id));
   for(String cat:CATEGORIES)e.remove(visibilityKey(cat,id));
   e.apply();
