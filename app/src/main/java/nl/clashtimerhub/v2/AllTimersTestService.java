@@ -32,6 +32,9 @@ public final class AllTimersTestService extends RemoteViewsService {
   if(pendingSync)return english?"! Ready":"! Klaar";
   return "—";
  }
+ static String gemIdleLabel(boolean known,boolean full,boolean english){
+  return !known?"?":full?(english?"Full":"Vol"):"—";
+ }
  @Override public RemoteViewsFactory onGetViewFactory(Intent intent){
   int id=intent==null?AppWidgetManager.INVALID_APPWIDGET_ID:
    intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);
@@ -81,8 +84,7 @@ public final class AllTimersTestService extends RemoteViewsService {
    boolean home=AllTimersWidgetSettings.villageVisible(visible,0);
    boolean pairedWide=combined&&wide&&home;
    int layout=combined?
-    (pairedWide?R.layout.widget_all_timers_combined_aligned_wide:
-      wide?R.layout.widget_all_timers_combined_wide:
+    (wide?(pairedWide?R.layout.widget_all_timers_combined_wide:R.layout.widget_all_timers_bb_only_wide):
       layoutMode==1?R.layout.widget_all_timers_combined_compact:R.layout.widget_all_timers_combined_narrow):
     (wide?R.layout.widget_all_timers_account_wide:
       layoutMode==1?R.layout.widget_all_timers_account_compact:R.layout.widget_all_timers_account_narrow);
@@ -143,7 +145,6 @@ public final class AllTimersTestService extends RemoteViewsService {
    long finish=a.finishFor(i);
    int ready=a.readyFor(i);
    boolean active=showCountdownFrame(finish,now),gem=i==7,known=a.knownFor(i);
-   boolean count=gem&&a.gemCount>=0;
    rv.setTextViewText(marker,icons[i-4]);
    rv.setTextColor(marker,ICON);
    rv.setContentDescription(group,gem?(I18n.english(ctx)?"Gem Mine · estimated · tap to register collection":"Gem Mine · schatting · tik om ophalen te registreren"):labels[i-4]);
@@ -151,15 +152,15 @@ public final class AllTimersTestService extends RemoteViewsService {
    rv.setViewVisibility(clock,active?View.VISIBLE:View.GONE);
    rv.setViewVisibility(idle,active?View.GONE:View.VISIBLE);
    rv.setViewVisibility(end,active?View.VISIBLE:View.GONE);
-   boolean badge=active&&(count||(!gem&&ready>0));
+   // Gem Mine shows only its icon, countdown and end time; no count/capacity badge.
+   boolean badge=active&&!gem&&ready>0;
    rv.setViewVisibility(BB_READY[slot],badge?View.VISIBLE:View.GONE);
-   rv.setTextViewText(BB_READY[slot],count?a.gemCount+"/"+a.gemCapacity:ready+"✓");
-   rv.setTextColor(BB_READY[slot],count?LAVENDER:GREEN);
-   String status=!known?(gem&&a.gemLevel>0?"Lv "+a.gemLevel+" · ?":"?"):
-    count?a.gemCount+"/"+a.gemCapacity:
-     compactIdleLabel(a.maxFor(i)&&ready==0,ready>0,I18n.english(ctx));
+   rv.setTextViewText(BB_READY[slot],gem?"":ready+"✓");
+   rv.setTextColor(BB_READY[slot],GREEN);
+   String status=gem?gemIdleLabel(known,ready>0,I18n.english(ctx)):
+    !known?"?":compactIdleLabel(a.maxFor(i)&&ready==0,ready>0,I18n.english(ctx));
    rv.setTextViewText(idle,status);
-   rv.setTextColor(idle,a.maxFor(i)?GREEN:ready>0?GOLD:LAVENDER);
+   rv.setTextColor(idle,ready>0?GOLD:a.maxFor(i)?GREEN:LAVENDER);
    if(active){
     rv.setChronometer(clock,SystemClock.elapsedRealtime()+finish-now,null,true);
     rv.setChronometerCountDown(clock,true);

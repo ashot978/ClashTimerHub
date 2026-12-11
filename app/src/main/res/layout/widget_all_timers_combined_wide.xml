@@ -8,11 +8,17 @@
   android:gravity="center_vertical" android:paddingLeft="4dp" android:textColor="#FFFFFF"
   android:textSize="10sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end"
   android:visibility="gone"/>
- <LinearLayout android:id="@+id/bb_row_0" android:layout_width="match_parent" android:layout_height="20dp" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false" android:paddingLeft="4dp" android:paddingRight="4dp">
-<LinearLayout android:id="@+id/bb_slot_0_group" android:layout_width="0dp" android:layout_weight="1"
+ <!-- Fixed blank name/count cells, Clock Tower below Helpers, then the exact
+      three weighted columns used by Home Village. Hidden categories keep their space. -->
+ <LinearLayout android:id="@+id/bb_row_0" android:layout_width="match_parent" android:layout_height="20dp"
+  android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false"
+  android:paddingLeft="@dimen/all_timers_wide_outer_padding" android:paddingRight="@dimen/all_timers_wide_outer_padding">
+  <TextView android:layout_width="@dimen/all_timers_wide_name_width" android:layout_height="match_parent" android:visibility="invisible"/>
+  <TextView android:layout_width="@dimen/all_timers_wide_builder_count_width" android:layout_height="match_parent" android:visibility="invisible"/>
+<LinearLayout android:id="@+id/bb_slot_0_group" android:layout_width="@dimen/all_timers_wide_helper_width"
   android:layout_height="match_parent" android:orientation="horizontal"
   android:gravity="center_vertical" android:baselineAligned="false"
-  android:paddingLeft="2dp" android:paddingRight="5dp">
+  android:paddingLeft="2dp" android:paddingRight="0dp">
   <TextView android:id="@+id/bb_slot_0_icon" android:layout_width="13dp"
    android:layout_height="match_parent" android:gravity="center_vertical"
    android:text="🧙" android:textColor="#D6BCEA" android:textSize="9sp"
@@ -22,7 +28,7 @@
    android:text="1✓" android:textColor="#8BE3AD" android:textSize="9sp"
    android:singleLine="true" android:visibility="gone"
    android:includeFontPadding="false"/>
-  <FrameLayout android:id="@+id/bb_slot_0_timer_frame" android:layout_width="55dp" android:layout_height="match_parent">
+  <FrameLayout android:id="@+id/bb_slot_0_timer_frame" android:layout_width="42dp" android:layout_height="match_parent">
   <Chronometer android:id="@+id/bb_slot_0_clock" android:layout_width="wrap_content"
    android:layout_height="wrap_content" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingTop="1dp" android:paddingBottom="1dp"
    android:text="03:12:15" android:textColor="#FFD783" android:textSize="9sp"
@@ -43,7 +49,7 @@
 <LinearLayout android:id="@+id/bb_slot_1_group" android:layout_width="0dp" android:layout_weight="1"
   android:layout_height="match_parent" android:orientation="horizontal"
   android:gravity="center_vertical" android:baselineAligned="false"
-  android:paddingLeft="9dp" android:paddingRight="5dp">
+  android:paddingLeft="@dimen/all_timers_wide_first_slot_left_padding" android:paddingRight="@dimen/all_timers_wide_slot_right_padding">
   <TextView android:id="@+id/bb_slot_1_icon" android:layout_width="13dp"
    android:layout_height="match_parent" android:gravity="center_vertical"
    android:text="🧙" android:textColor="#D6BCEA" android:textSize="9sp"
@@ -59,7 +65,7 @@
    android:text="03:12:15" android:textColor="#FFD783" android:textSize="9sp"
    android:singleLine="true" android:includeFontPadding="false"/>
  </FrameLayout>
-  <TextView android:id="@+id/bb_slot_1_idle" android:layout_width="wrap_content"
+  <TextView android:id="@+id/bb_slot_1_idle" android:layout_width="55dp"
    android:layout_height="match_parent" android:gravity="left|center_vertical"
    android:text="—" android:textColor="#CBB5D9" android:textSize="9sp"
    android:singleLine="true" android:visibility="gone"
@@ -74,7 +80,7 @@
 <LinearLayout android:id="@+id/bb_slot_2_group" android:layout_width="0dp" android:layout_weight="1"
   android:layout_height="match_parent" android:orientation="horizontal"
   android:gravity="center_vertical" android:baselineAligned="false"
-  android:paddingLeft="2dp" android:paddingRight="5dp">
+  android:paddingLeft="@dimen/all_timers_wide_other_slot_left_padding" android:paddingRight="@dimen/all_timers_wide_slot_right_padding">
   <TextView android:id="@+id/bb_slot_2_icon" android:layout_width="13dp"
    android:layout_height="match_parent" android:gravity="center_vertical"
    android:text="🧙" android:textColor="#D6BCEA" android:textSize="9sp"
@@ -90,7 +96,7 @@
    android:text="03:12:15" android:textColor="#FFD783" android:textSize="9sp"
    android:singleLine="true" android:includeFontPadding="false"/>
  </FrameLayout>
-  <TextView android:id="@+id/bb_slot_2_idle" android:layout_width="wrap_content"
+  <TextView android:id="@+id/bb_slot_2_idle" android:layout_width="55dp"
    android:layout_height="match_parent" android:gravity="left|center_vertical"
    android:text="—" android:textColor="#CBB5D9" android:textSize="9sp"
    android:singleLine="true" android:visibility="gone"
@@ -105,7 +111,7 @@
 <LinearLayout android:id="@+id/bb_slot_3_group" android:layout_width="0dp" android:layout_weight="1"
   android:layout_height="match_parent" android:orientation="horizontal"
   android:gravity="center_vertical" android:baselineAligned="false"
-  android:paddingLeft="9dp" android:paddingRight="5dp">
+  android:paddingLeft="@dimen/all_timers_wide_other_slot_left_padding" android:paddingRight="@dimen/all_timers_wide_slot_right_padding">
   <TextView android:id="@+id/bb_slot_3_icon" android:layout_width="13dp"
    android:layout_height="match_parent" android:gravity="center_vertical"
    android:text="🧙" android:textColor="#D6BCEA" android:textSize="9sp"
@@ -121,7 +127,7 @@
    android:text="03:12:15" android:textColor="#FFD783" android:textSize="9sp"
    android:singleLine="true" android:includeFontPadding="false"/>
  </FrameLayout>
-  <TextView android:id="@+id/bb_slot_3_idle" android:layout_width="wrap_content"
+  <TextView android:id="@+id/bb_slot_3_idle" android:layout_width="55dp"
    android:layout_height="match_parent" android:gravity="left|center_vertical"
    android:text="—" android:textColor="#CBB5D9" android:textSize="9sp"
    android:singleLine="true" android:visibility="gone"

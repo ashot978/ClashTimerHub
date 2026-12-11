@@ -959,6 +959,17 @@ public final class MainActivity extends Activity {
      TimerWidget.update(this);renderDashboard();
     });
    }
+   for(String categoryName:new String[]{CategoryNotificationSettings.BB_BUILDERS,CategoryNotificationSettings.BB_RESEARCH}){
+    CheckBox box=new CheckBox(this);
+    box.setText("Builder Base · "+BuilderBaseTimers.categoryLabel(categoryName,I18n.english(this))+" MAX");
+    box.setTextColor(0xff8be3ad);
+    box.setChecked(AppData.isMaxed(this,ac,categoryName));
+    detailPanel.addView(box);
+    box.setOnCheckedChangeListener((button,checked)->{
+     AppData.setMaxed(this,ac,categoryName,checked);
+     TimerWidget.update(this);renderDashboard();renderSelectedDetail();
+    });
+   }
   for(String cat:categories){
    TextView section=label(("Bouwers".equals(cat)?"⚒  ":"Laboratorium".equals(cat)?"🧙  ":"🐾  ")+cat.toUpperCase(java.util.Locale.ROOT),14);
    section.setTextColor(0xffd9b8ff);section.setTypeface(null,android.graphics.Typeface.BOLD);detailPanel.addView(section);
@@ -975,7 +986,12 @@ public final class MainActivity extends Activity {
   for(String cat:new String[]{CategoryNotificationSettings.BB_BUILDERS,CategoryNotificationSettings.BB_RESEARCH}){
    parent.addView(label(BuilderBaseTimers.categoryLabel(cat,en),13));
    ArrayList<JSONObject> list=effectiveList(ac,cat,now);
-   if(list.isEmpty())parent.addView(label(en?"No known active upgrades":"Geen bekende actieve upgrades",11));
+   if(list.isEmpty()){
+    boolean maxed=AppData.isMaxed(this,ac,cat);
+    TextView empty=label(maxed?"✓ MAX":en?"No known active upgrades":"Geen bekende actieve upgrades",11);
+    if(maxed)empty.setTextColor(0xff8be3ad);
+    parent.addView(empty);
+   }
    for(JSONObject row:list)addTimerRow(parent,row,true,true);
   }
   long tower=BuilderBaseTimers.clockReady(this,ac);

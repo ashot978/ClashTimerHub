@@ -65,6 +65,8 @@ final class AllTimersTestData {
    result.next=account.helperNext;
  }
  private static void loadVillage(Context ctx,Account a,long now,Snapshot result){
+  a.bbBuilderMax=AppData.isMaxed(ctx,a.key,CategoryNotificationSettings.BB_BUILDERS);
+  a.bbResearchMax=AppData.isMaxed(ctx,a.key,CategoryNotificationSettings.BB_RESEARCH);
   GemMineForecast.Result mineEstimate=GemMineTracker.estimate(ctx,a.key,now);
   long clock=BuilderBaseTimers.clockReady(ctx,a.key),gem=mineEstimate==null?-1L:mineEstimate.fullAt;
   if(mineEstimate!=null){

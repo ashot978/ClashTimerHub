@@ -42,7 +42,9 @@ public final class AllTimersTestWidget extends AppWidgetProvider {
      shown.size()+" accounts · "+(I18n.english(ctx)?"green = boosted":"groen = versneld"));
     Intent service=new Intent(ctx,AllTimersTestService.class);
     service.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
-    service.setData(Uri.parse("clashtimerhub://all-timers/"+id));
+    // A changed package version or layout mode must create a fresh adapter,
+    // not reuse the launcher cache of an earlier account-row layout.
+    service.setData(Uri.parse("clashtimerhub://all-timers/"+id+"/v"+BuildConfig.VERSION_CODE+"/layout"+layoutMode(ctx,id)));
     rv.setRemoteAdapter(R.id.all_timers_list,service);
     rv.setEmptyView(R.id.all_timers_list,R.id.all_timers_empty);
     // On modern Android, make the ListView only as tall as the data instead

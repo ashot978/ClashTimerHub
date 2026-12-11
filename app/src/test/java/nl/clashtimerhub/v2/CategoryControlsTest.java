@@ -85,4 +85,21 @@ public class CategoryControlsTest {
   assertEquals("B",GemMineDialog.automaticAccount(Arrays.asList("A","B"),"B"));
   assertNull(GemMineDialog.automaticAccount(Arrays.asList("A"),"Deleted"));
  }
+ @Test public void builderBaseMaxCategoriesAreIndependentAndSupported(){
+  assertTrue(AppData.supportsMaxCategory(CategoryNotificationSettings.BB_BUILDERS));
+  assertTrue(AppData.supportsMaxCategory(CategoryNotificationSettings.BB_RESEARCH));
+  assertFalse(AppData.supportsMaxCategory(CategoryNotificationSettings.CLOCK_TOWER));
+  assertFalse(AppData.supportsMaxCategory(CategoryNotificationSettings.GEM_MINE));
+  AllTimersTestData.Account a=new AllTimersTestData.Account("A");
+  a.bbBuilderMax=true;
+  assertTrue(a.maxFor(4));assertFalse(a.maxFor(0));assertFalse(a.maxFor(5));
+  a.bbResearchMax=true;
+  assertTrue(a.maxFor(5));assertFalse(a.maxFor(1));
+ }
+ @Test public void gemWidgetIdleStatusDoesNotDisplayInventory(){
+  assertEquals("?",AllTimersTestService.gemIdleLabel(false,false,true));
+  assertEquals("Full",AllTimersTestService.gemIdleLabel(true,true,true));
+  assertEquals("Vol",AllTimersTestService.gemIdleLabel(true,true,false));
+  assertEquals("—",AllTimersTestService.gemIdleLabel(true,false,true));
+ }
 }

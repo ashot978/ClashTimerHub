@@ -1,72 +1,108 @@
 <en-US>
 • Register Gem Mine collection immediately after selecting an account; single accounts are selected automatically.
 • Gem Mine countdowns turn green during an active Clock Tower boost.
+• Added independent MAX status controls for Builder Base builders and research.
+• Removed Gem Mine inventory counts from the widget and corrected wide-row column alignment.
 </en-US>
 <nl-NL>
 • Gem Mine-ophaling wordt direct geregistreerd na accountkeuze; één account wordt automatisch geselecteerd.
 • Gem Mine-aftellers kleuren groen tijdens een actieve Clock Tower-boost.
+• Afzonderlijke MAX-status toegevoegd voor Builder Base-bouwers en onderzoek.
+• Gem Mine-aantallen uit de widget verwijderd en kolomuitlijning van brede regels verbeterd.
 </nl-NL>
 <de-DE>
 • Edelsteinsammlung direkt nach der Kontoauswahl erfassen; Einzelkonten werden automatisch ausgewählt.
 • Edelsteinminen-Timer werden bei aktivem Uhrturm-Boost grün.
+• Separate MAX-Einstellungen für Bauarbeiter und Forschung der Bauarbeiterbasis hinzugefügt.
+• Edelsteinanzahl aus dem Widget entfernt und Spaltenausrichtung verbessert.
 </de-DE>
 <fr-FR>
 • Collecte de gemmes enregistrée dès la sélection du compte ; sélection automatique si un seul compte existe.
 • Minuteurs de la mine de gemmes verts pendant un boost actif de la tour de l'horloge.
+• Statuts MAX indépendants ajoutés pour les ouvriers et la recherche de la base des ouvriers.
+• Nombre de gemmes retiré du widget et alignement des colonnes amélioré.
 </fr-FR>
 <es-ES>
 • Registro inmediato de la recogida de gemas al elegir una cuenta; selección automática si solo hay una.
 • El temporizador de la mina de gemas se muestra en verde durante el impulso de la torre del reloj.
+• Añadidos controles MAX independientes para constructores e investigación de la base del constructor.
+• Se eliminó la cantidad de gemas del widget y se mejoró la alineación de las columnas.
 </es-ES>
 <it-IT>
 • Raccolta delle gemme registrata subito dopo la scelta dell'account; selezione automatica se ne esiste uno solo.
 • Timer della miniera di gemme verde durante il potenziamento della torre dell'orologio.
+• Aggiunti stati MAX indipendenti per costruttori e ricerca della base del costruttore.
+• Rimosso il conteggio delle gemme dal widget e migliorato l'allineamento delle colonne.
 </it-IT>
 <pt-BR>
 • Coleta de gemas registrada ao selecionar a conta; seleção automática quando há apenas uma.
 • Temporizador da mina de gemas fica verde durante a aceleração ativa da torre do relógio.
+• Adicionados controles MAX independentes para construtores e pesquisa da base do construtor.
+• Removida a contagem de gemas do widget e melhorado o alinhamento das colunas.
 </pt-BR>
 <pt-PT>
 • Recolha de gemas registada ao selecionar a conta; seleção automática quando existe apenas uma.
 • Temporizador da mina de gemas fica verde durante a aceleração ativa da torre do relógio.
+• Adicionados controlos MAX independentes para construtores e investigação da base do construtor.
+• Removida a contagem de gemas do widget e melhorado o alinhamento das colunas.
 </pt-PT>
 <pl-PL>
 • Odbiór klejnotów zapisywany od razu po wyborze konta; pojedyncze konto wybierane automatycznie.
 • Licznik kopalni klejnotów jest zielony podczas aktywnego przyspieszenia wieży zegarowej.
+• Dodano niezależne ustawienia MAX dla budowniczych i badań w bazie budowniczego.
+• Usunięto liczbę klejnotów z widżetu i poprawiono wyrównanie kolumn.
 </pl-PL>
 <tr-TR>
 • Hesap seçildiğinde mücevher toplama hemen kaydedilir; tek hesap otomatik seçilir.
 • Saat Kulesi hızlandırması aktifken Mücevher Madeni sayacı yeşil görünür.
+• İnşaatçı Üssü inşaatçıları ve araştırmaları için bağımsız MAX ayarları eklendi.
+• Widget'tan mücevher sayısı kaldırıldı ve sütun hizalaması iyileştirildi.
 </tr-TR>
 <ja-JP>
 • アカウント選択と同時にエメラルド回収を記録。1アカウントの場合は自動選択。
 • 時計塔のブースト中はエメラルド鉱山のタイマーを緑色で表示。
+• 大工の拠点の大工と研究に個別のMAX設定を追加。
+• ウィジェットのエメラルド所持数を非表示にし、列の配置を改善。
 </ja-JP>
 <ko-KR>
 • 계정을 선택하면 보석 수집이 즉시 기록되며, 계정이 하나면 자동 선택됩니다.
 • 시계탑 부스트가 활성화되면 보석 광산 타이머가 녹색으로 표시됩니다.
+• 장인 기지의 장인과 연구에 독립적인 MAX 설정 추가.
+• 위젯의 보석 수량 표시를 제거하고 열 정렬을 개선.
 </ko-KR>
 <zh-CN>
 • 选择账号后立即记录宝石收集；仅有一个账号时自动选择。
 • 时光钟楼加速生效期间，宝石矿井倒计时显示为绿色。
+• 为建筑大师基地的建筑工人和研究添加独立的满级状态设置。
+• 移除小组件中的宝石数量显示并改善列对齐。
 </zh-CN>
 <hi-IN>
 • खाता चुनते ही जेम संग्रह दर्ज होता है; एक खाता होने पर स्वतः चयन होता है।
 • सक्रिय क्लॉक टावर बूस्ट के दौरान जेम माइन टाइमर हरा दिखाई देता है।
+• बिल्डर बेस के बिल्डर्स और रिसर्च के लिए अलग MAX सेटिंग जोड़ी गई।
+• विजेट से जेम संख्या हटाई गई और कॉलम संरेखण सुधारा गया।
 </hi-IN>
 <sv-SE>
 • Ädelstensinsamlingen registreras direkt vid kontoval; ett enda konto väljs automatiskt.
 • Ädelstensgruvans timer blir grön under aktiv klocktornsboost.
+• Separata MAX-inställningar för byggare och forskning i byggarbasen har lagts till.
+• Ädelstensantalet togs bort från widgeten och kolumnjusteringen förbättrades.
 </sv-SE>
 <da-DK>
 • Indsamling registreres straks ved kontovalg; én konto vælges automatisk.
 • Ædelstensminens timer bliver grøn under aktivt klokketårnsboost.
+• Separate MAX-indstillinger for byggere og forskning i byggerbasen tilføjet.
+• Fjernet antal ædelsten fra widgetten og forbedret kolonnejusteringen.
 </da-DK>
 <fi-FI>
 • Jalokivien keräys kirjataan heti tilin valinnan jälkeen; ainoa tili valitaan automaattisesti.
 • Jalokivikaivoksen ajastin näkyy vihreänä kellotornin tehostuksen aikana.
+• Lisätty erilliset MAX-asetukset rakentajatukikohdan rakentajille ja tutkimukselle.
+• Jalokivimäärä poistettu widgetistä ja sarakkeiden kohdistusta parannettu.
 </fi-FI>
 <cs-CZ>
 • Sběr drahokamů se zaznamená ihned po výběru účtu; jediný účet se vybere automaticky.
 • Časovač dolu na drahokamy je zelený při aktivním zrychlení hodinové věže.
+• Přidána samostatná nastavení MAX pro stavitele a výzkum v základně stavitelů.
+• Z widgetu odstraněn počet drahokamů a vylepšeno zarovnání sloupců.
 </cs-CZ>

@@ -33,6 +33,9 @@ final class AppData {
    p.edit().putString("accountNames",labels.toString()).apply();
   }catch(Exception e){android.util.Log.e("ClashTimerHub","Could not save account display name",e);}
  }
+ static boolean supportsMaxCategory(String category){
+  return "Bouwers".equals(category)||"Laboratorium".equals(category)||"Pets".equals(category)||BuilderBaseTimers.isUpgrade(category);
+ }
  /** A checked MAX flag is manually maintained, per account and upgrade category. */
  static boolean isMaxed(Context context,String account,String category){
   try{
@@ -42,7 +45,7 @@ final class AppData {
   }catch(Exception e){return false;}
  }
  static void setMaxed(Context context,String account,String category,boolean maxed){
-  if(!("Bouwers".equals(category)||"Laboratorium".equals(category)||"Pets".equals(category)))return;
+  if(!supportsMaxCategory(category))return;
   try{
    SharedPreferences p=prefs(context);
    JSONObject map=new JSONObject(p.getString("maxedCategories","{}"));
@@ -64,7 +67,7 @@ final class AppData {
    if(from==null)return;
    JSONObject to=map.optJSONObject(target);
    if(to==null)to=new JSONObject();
-   for(String category:new String[]{"Bouwers","Laboratorium","Pets"})
+   for(String category:new String[]{"Bouwers","Laboratorium","Pets",CategoryNotificationSettings.BB_BUILDERS,CategoryNotificationSettings.BB_RESEARCH})
     if(from.optBoolean(category,false)&&!to.has(category))to.put(category,true);
    map.put(target,to);map.remove(source);
    p.edit().putString("maxedCategories",map.toString()).apply();
