@@ -1,9 +1,7 @@
 ### NL
-- De optie om Premiumcodes te verzilveren is verwijderd uit Instellingen.
-- Premium kopen en aankopen opnieuw controleren blijven beschikbaar.
-- Bestaande Premium-aankopen en verzilverde codes blijven geldig.
+- Builder Base-timers uitgelijnd met de bijbehorende Home Village-kolommen.
+- Compacte regelafstanden en gekozen timervolgorde behouden.
 
 ### EN
-- Removed the Premium code redemption option from Settings.
-- Premium purchase and purchase verification remain available.
-- Existing Premium purchases and redeemed codes remain valid.
+- Aligned Builder Base timers with the corresponding Home Village columns.
+- Preserved compact row spacing and the selected timer order.

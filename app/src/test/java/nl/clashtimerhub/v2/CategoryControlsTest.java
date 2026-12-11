@@ -60,4 +60,21 @@ public class CategoryControlsTest {
   assertEquals("floatingGemEnabled",FloatingControls.key(true));
   assertNotEquals(FloatingControls.key(false),FloatingControls.key(true));
  }
+
+ @Test public void wideBuilderBaseColumnsFollowEveryHomeVillageOrder(){
+  String l=AllTimersWidgetSettings.LAB,p=AllTimersWidgetSettings.PETS,b=AllTimersWidgetSettings.BUILDERS;
+  String[][] orders={{l,p,b},{l,b,p},{p,l,b},{p,b,l},{b,l,p},{b,p,l}};
+  for(String[] order:orders){
+   assertEquals(6,AllTimersWidgetSettings.pairedBuilderBaseCategory(order,0));
+   java.util.HashSet<Integer> mapped=new java.util.HashSet<>();
+   mapped.add(6);
+   for(int slot=1;slot<=3;slot++){
+    int expected=order[slot-1].equals(b)?4:order[slot-1].equals(l)?5:7;
+    int actual=AllTimersWidgetSettings.pairedBuilderBaseCategory(order,slot);
+    assertEquals(expected,actual);
+    assertTrue(mapped.add(actual));
+   }
+   assertEquals(4,mapped.size());
+  }
+ }
 }

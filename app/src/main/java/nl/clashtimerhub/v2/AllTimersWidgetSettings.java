@@ -32,6 +32,16 @@ final class AllTimersWidgetSettings {
   return villageVisible(visible,1)||!visible[0]||!visible[1]||!visible[2]||!visible[3];
  }
  static boolean selected(boolean[] visible,int i){return i<visible.length&&visible[i];}
+ /** Aligned wide rows: Clock Tower shares the helper column; each other
+  * Builder Base category follows the actual configured Home Village order. */
+ static int pairedBuilderBaseCategory(String[] homeOrder,int slot){
+  if(slot==0)return 6; // Clock Tower under Helpers.
+  String home=homeOrder[slot-1];
+  if(BUILDERS.equals(home))return 4;
+  if(LAB.equals(home))return 5;
+  if(PETS.equals(home))return 7; // Remaining column: Gem Mine below Pets.
+  throw new IllegalArgumentException("Unexpected Home Village column: "+home);
+ }
  /** Wide widgets get one four-column Builder Base line. Narrow widgets keep
   * the original responsive Home Village layout and use two readable pairs. */
  static boolean builderBaseRowVisible(boolean[] visible,boolean wide,int row){
