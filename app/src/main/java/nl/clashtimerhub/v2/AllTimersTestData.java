@@ -30,6 +30,7 @@ final class AllTimersTestData {
   boolean builderBoost,labBoost,petBoost,builderMax,labMax,petMax;
   int bbBuilders,bbBuilderReady,bbResearch,bbResearchReady,clockReady,gemReady,gemLevel=-1,gemCount=-1,gemCapacity;
   long bbBuilderAt=Long.MAX_VALUE,bbResearchAt=Long.MAX_VALUE,clockAt=Long.MAX_VALUE,gemAt=Long.MAX_VALUE;
+  long gemBoostUntil=-1L;
   boolean bbBuilderBoost,bbResearchBoost,bbBuilderMax,bbResearchMax,clockKnown,gemKnown;
   Account(String key){this.key=key;}
   long finishFor(int i){
@@ -66,7 +67,12 @@ final class AllTimersTestData {
  private static void loadVillage(Context ctx,Account a,long now,Snapshot result){
   GemMineForecast.Result mineEstimate=GemMineTracker.estimate(ctx,a.key,now);
   long clock=BuilderBaseTimers.clockReady(ctx,a.key),gem=mineEstimate==null?-1L:mineEstimate.fullAt;
-  if(mineEstimate!=null){a.gemCount=mineEstimate.gems;a.gemCapacity=mineEstimate.capacity;}
+  if(mineEstimate!=null){
+   a.gemCount=mineEstimate.gems;a.gemCapacity=mineEstimate.capacity;
+   a.gemBoostUntil=mineEstimate.boostedUntil;
+   // Repaint when a known boost starts/ends, even if the mine fills days later.
+   result.next=Math.min(result.next,mineEstimate.nextBoostChangeAt);
+  }
   a.clockKnown=clock>=0;a.gemKnown=gem>=0;
   if(clock>=0){if(clock>now)a.clockAt=clock;else a.clockReady=1;}
   if(gem>=0){if(gem>now)a.gemAt=gem;else a.gemReady=1;}

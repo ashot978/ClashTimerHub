@@ -166,8 +166,9 @@ public final class AllTimersTestService extends RemoteViewsService {
     rv.setTextViewText(end,pairedWide&&slot==0?
      new java.text.SimpleDateFormat("HH:mm",java.util.Locale.getDefault()).format(new java.util.Date(finish)):
      wide?AllTimersTestData.endTime(ctx,finish,now):AllTimersTestData.compactEnd(ctx,finish,now));
-    rv.setTextColor(clock,a.boostedFor(i)?GREEN:GOLD);
-    rv.setTextColor(end,a.boostedFor(i)?GREEN:LAVENDER);
+    boolean boosted=gem?a.gemBoostUntil>now:a.boostedFor(i);
+    rv.setTextColor(clock,boosted?GREEN:GOLD);
+    rv.setTextColor(end,boosted?GREEN:LAVENDER);
    }
    setTimerOutline(rv,clock,active&&highlight!=null&&highlight.matches(a.key,AllTimersWidgetSettings.CATEGORIES[i],finish));
    Intent tap=new Intent().putExtra("account",a.key);

@@ -1,5 +1,7 @@
 ### NL
-- De daadwerkelijke geïnstalleerde appversie en versiecode zijn nu zichtbaar in Overzicht en Instellingen.
+- Gem Mine-ophaling wordt direct geregistreerd na accountkeuze; één account wordt automatisch geselecteerd.
+- Gem Mine-aftellers kleuren groen tijdens een actieve Clock Tower-boost.
 
 ### EN
-- The actual installed app version and version code are now visible in Overview and Settings.
+- Register Gem Mine collection immediately after selecting an account; single accounts are selected automatically.
+- Gem Mine countdowns turn green during an active Clock Tower boost.

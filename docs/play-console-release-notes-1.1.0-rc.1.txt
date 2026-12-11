@@ -1,54 +1,72 @@
 <en-US>
-• The actual installed app version and version code are now visible in Overview and Settings.
+• Register Gem Mine collection immediately after selecting an account; single accounts are selected automatically.
+• Gem Mine countdowns turn green during an active Clock Tower boost.
 </en-US>
 <nl-NL>
-• De daadwerkelijke geïnstalleerde appversie en versiecode zijn nu zichtbaar in Overzicht en Instellingen.
+• Gem Mine-ophaling wordt direct geregistreerd na accountkeuze; één account wordt automatisch geselecteerd.
+• Gem Mine-aftellers kleuren groen tijdens een actieve Clock Tower-boost.
 </nl-NL>
 <de-DE>
-• Die tatsächlich installierte App-Version und der Versionscode werden nun in Übersicht und Einstellungen angezeigt.
+• Edelsteinsammlung direkt nach der Kontoauswahl erfassen; Einzelkonten werden automatisch ausgewählt.
+• Edelsteinminen-Timer werden bei aktivem Uhrturm-Boost grün.
 </de-DE>
 <fr-FR>
-• La version installée de l'application et son code de version sont désormais affichés dans l'aperçu et les paramètres.
+• Collecte de gemmes enregistrée dès la sélection du compte ; sélection automatique si un seul compte existe.
+• Minuteurs de la mine de gemmes verts pendant un boost actif de la tour de l'horloge.
 </fr-FR>
 <es-ES>
-• La versión instalada de la aplicación y su código de versión ahora se muestran en el resumen y los ajustes.
+• Registro inmediato de la recogida de gemas al elegir una cuenta; selección automática si solo hay una.
+• El temporizador de la mina de gemas se muestra en verde durante el impulso de la torre del reloj.
 </es-ES>
 <it-IT>
-• La versione installata dell'app e il codice versione sono ora visibili nella panoramica e nelle impostazioni.
+• Raccolta delle gemme registrata subito dopo la scelta dell'account; selezione automatica se ne esiste uno solo.
+• Timer della miniera di gemme verde durante il potenziamento della torre dell'orologio.
 </it-IT>
 <pt-BR>
-• A versão instalada do aplicativo e o código da versão agora aparecem na visão geral e nas configurações.
+• Coleta de gemas registrada ao selecionar a conta; seleção automática quando há apenas uma.
+• Temporizador da mina de gemas fica verde durante a aceleração ativa da torre do relógio.
 </pt-BR>
 <pt-PT>
-• A versão instalada da aplicação e o código de versão são agora apresentados na visão geral e nas definições.
+• Recolha de gemas registada ao selecionar a conta; seleção automática quando existe apenas uma.
+• Temporizador da mina de gemas fica verde durante a aceleração ativa da torre do relógio.
 </pt-PT>
 <pl-PL>
-• Zainstalowana wersja aplikacji i jej kod są teraz widoczne w przeglądzie i ustawieniach.
+• Odbiór klejnotów zapisywany od razu po wyborze konta; pojedyncze konto wybierane automatycznie.
+• Licznik kopalni klejnotów jest zielony podczas aktywnego przyspieszenia wieży zegarowej.
 </pl-PL>
 <tr-TR>
-• Yüklü uygulama sürümü ve sürüm kodu artık genel bakışta ve ayarlarda görüntüleniyor.
+• Hesap seçildiğinde mücevher toplama hemen kaydedilir; tek hesap otomatik seçilir.
+• Saat Kulesi hızlandırması aktifken Mücevher Madeni sayacı yeşil görünür.
 </tr-TR>
 <ja-JP>
-• インストール済みのアプリのバージョンとバージョンコードを概要画面と設定画面に表示。
+• アカウント選択と同時にエメラルド回収を記録。1アカウントの場合は自動選択。
+• 時計塔のブースト中はエメラルド鉱山のタイマーを緑色で表示。
 </ja-JP>
 <ko-KR>
-• 설치된 앱 버전과 버전 코드를 개요 및 설정 화면에 표시합니다.
+• 계정을 선택하면 보석 수집이 즉시 기록되며, 계정이 하나면 자동 선택됩니다.
+• 시계탑 부스트가 활성화되면 보석 광산 타이머가 녹색으로 표시됩니다.
 </ko-KR>
 <zh-CN>
-• 概览和设置页面现可显示实际安装的应用版本及版本代码。
+• 选择账号后立即记录宝石收集；仅有一个账号时自动选择。
+• 时光钟楼加速生效期间，宝石矿井倒计时显示为绿色。
 </zh-CN>
 <hi-IN>
-• इंस्टॉल किए गए ऐप का वास्तविक वर्ज़न और वर्ज़न कोड अब ओवरव्यू और सेटिंग्स में दिखाई देते हैं।
+• खाता चुनते ही जेम संग्रह दर्ज होता है; एक खाता होने पर स्वतः चयन होता है।
+• सक्रिय क्लॉक टावर बूस्ट के दौरान जेम माइन टाइमर हरा दिखाई देता है।
 </hi-IN>
 <sv-SE>
-• Den installerade appversionen och versionskoden visas nu i översikten och inställningarna.
+• Ädelstensinsamlingen registreras direkt vid kontoval; ett enda konto väljs automatiskt.
+• Ädelstensgruvans timer blir grön under aktiv klocktornsboost.
 </sv-SE>
 <da-DK>
-• Den installerede appversion og versionskoden vises nu i oversigten og indstillingerne.
+• Indsamling registreres straks ved kontovalg; én konto vælges automatisk.
+• Ædelstensminens timer bliver grøn under aktivt klokketårnsboost.
 </da-DK>
 <fi-FI>
-• Asennetun sovelluksen versio ja versiokoodi näkyvät nyt yleiskatsauksessa ja asetuksissa.
+• Jalokivien keräys kirjataan heti tilin valinnan jälkeen; ainoa tili valitaan automaattisesti.
+• Jalokivikaivoksen ajastin näkyy vihreänä kellotornin tehostuksen aikana.
 </fi-FI>
 <cs-CZ>
-• Skutečná nainstalovaná verze aplikace a kód verze se nyní zobrazují v přehledu a nastavení.
+• Sběr drahokamů se zaznamená ihned po výběru účtu; jediný účet se vybere automaticky.
+• Časovač dolu na drahokamy je zelený při aktivním zrychlení hodinové věže.
 </cs-CZ>

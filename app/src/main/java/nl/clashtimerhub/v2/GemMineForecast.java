@@ -29,8 +29,11 @@ final class GemMineForecast {
   final long fullAt,collectedAt;
   final int gems,capacity,level;
   final boolean paused;
-  Result(long fullAt,long collectedAt,int gems,int capacity,int level,boolean paused){
+  // Absolute wall-clock boundaries: visual status only, not extra production.
+  final long boostedUntil,nextBoostChangeAt;
+  Result(long fullAt,long collectedAt,int gems,int capacity,int level,boolean paused,long boostedUntil,long nextBoostChangeAt){
    this.fullAt=fullAt;this.collectedAt=collectedAt;this.gems=gems;this.capacity=capacity;this.level=level;this.paused=paused;
+   this.boostedUntil=boostedUntil;this.nextBoostChangeAt=nextBoostChangeAt;
   }
  }
  private static long ceil(long amount,long divisor){return amount/divisor+(amount%divisor==0?0:1);}
@@ -96,6 +99,22 @@ final class GemMineForecast {
   long needed=ceil(Math.max(0L,cap*GEM-progress.amount),rate(progress.level));
   long full=progress.fullAt>=0?progress.fullAt:
    ClockTowerForecast.finishAt(now,needed,boosts,pause(now,current.upgradeEnd));
-  return new Result(full,collectedAt,(int)(progress.amount/GEM),cap,progress.level,current.upgradeEnd>now);
+  boolean paused=current.upgradeEnd>now;
+  long boostedUntil=-1L,nextBoostChangeAt=Long.MAX_VALUE;
+  if(full>now){
+   // A known boost can color an active mine, but not a full or paused mine.
+   // Keep the historical production credit after expiry; never apply 10x twice.
+   for(ClockTowerForecast.Interval interval:ClockTowerForecast.union(boosts)){
+    long start=Math.max(interval.start,current.upgradeEnd);
+    long end=Math.min(interval.end,full);
+    if(end<=start||end<=now)continue;
+    if(start<=now){
+     boostedUntil=end;
+     nextBoostChangeAt=end;
+    }else nextBoostChangeAt=start;
+    break;
+   }
+  }
+  return new Result(full,collectedAt,(int)(progress.amount/GEM),cap,progress.level,paused,boostedUntil,nextBoostChangeAt);
  }
 }

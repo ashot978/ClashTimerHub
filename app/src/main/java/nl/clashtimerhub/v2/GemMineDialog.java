@@ -10,7 +10,7 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import java.util.ArrayList;
 
-/** One account picker and confirmation flow for both activity and real overlay windows. */
+/** Selecting an account registers collection immediately; single accounts skip the picker. */
 final class GemMineDialog {
  private final Context context,dialogContext;
  private final boolean overlay,en;
@@ -45,14 +45,14 @@ final class GemMineDialog {
    int widget=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);
    ArrayList<String> selection=widget==AppWidgetManager.INVALID_APPWIDGET_ID||AllTimersWidgetSettings.all(context,widget)?
     null:AllTimersWidgetSettings.savedSelected(context,widget);
-   for(int i=0;i<raw.length();i++){String a=raw.optString(i);if(!a.isEmpty()&&(selection==null||selection.contains(a)))accounts.add(a);}
+   for(int i=0;i<raw.length();i++){String a=raw.optString(i);if(!a.isEmpty()&&!accounts.contains(a)&&(selection==null||selection.contains(a)))accounts.add(a);}
   }catch(Exception ignored){}
   String chosen=intent.getStringExtra(GemMineActivity.ACCOUNT);
-  if(chosen!=null&&accounts.contains(chosen)){confirm(chosen);return;}
-  if(accounts.isEmpty()){
-   showDialog(new AlertDialog.Builder(dialogContext,R.style.GemMineDialog).setTitle("Gem Mine")
-    .setMessage(tr("Synchroniseer eerst een account via de normale Sync.","Sync an account using the normal Sync first."))
-    .setPositiveButton("OK",(d,w)->finish()).setOnCancelListener(d->finish()));return;
+  String automatic=automaticAccount(accounts,chosen);
+  if(automatic!=null){collect(automatic);return;}
+  if(accounts.isEmpty()||chosen!=null){
+   Toast.makeText(context,tr("Synchroniseer eerst het account via de normale Sync.","Sync the account using normal Sync first."),Toast.LENGTH_LONG).show();
+   finish();return;
   }
   String[] labels=new String[accounts.size()];
   for(int i=0;i<labels.length;i++){
@@ -60,29 +60,27 @@ final class GemMineDialog {
    labels[i]=AppData.displayName(context,a)+(GemMineForecast.valid(lvl)?" · Lv "+lvl:" · "+tr("Sync nodig","Sync required"));
   }
   showDialog(new AlertDialog.Builder(dialogContext,R.style.GemMineDialog).setTitle(tr("💎 Gem Mine · kies account","💎 Gem Mine · select account"))
-   .setItems(labels,(d,w)->confirm(accounts.get(w)))
+   .setItems(labels,(d,w)->collect(accounts.get(w)))
    .setNegativeButton(tr("Annuleren","Cancel"),(d,w)->finish())
    .setOnCancelListener(d->finish()));
  }
- private void confirm(String account){
-  int lvl=GemMineTracker.level(AppData.prefs(context),account);
-  if(!GemMineForecast.valid(lvl)){
-   showDialog(new AlertDialog.Builder(dialogContext,R.style.GemMineDialog).setTitle("Gem Mine · "+AppData.displayName(context,account))
-    .setMessage(tr("Het Gem Mine-level ontbreekt. Synchroniseer dit account eerst met een volledige Clash-export.","Gem Mine level is missing. Sync this account with a complete Clash export first."))
-    .setPositiveButton("OK",(d,w)->finish()).setOnCancelListener(d->finish()));return;
-  }
-  GemMineForecast.Result current=GemMineTracker.estimate(context,account,System.currentTimeMillis());
-  String status=current==null?"":("\n\n"+tr("Huidige schatting: ","Current estimate: ")+current.gems+"/"+current.capacity+" gems.");
-  showDialog(new AlertDialog.Builder(dialogContext,R.style.GemMineDialog).setTitle("💎 "+AppData.displayName(context,account)+" · Lv "+lvl)
-   .setMessage(tr("Heb je de gems in Clash opgehaald? Bevestig om alleen voor dit account een nieuwe Gem Mine-timer te starten.",
-    "Collected the gems in Clash? Confirm to start a new Gem Mine timer for this account only.")+status)
-   .setPositiveButton(tr("Gems opgehaald","Gems collected"),(d,w)->{
-    try{
-     boolean changed=GemMineTracker.collected(context,account,System.currentTimeMillis());
-     Toast.makeText(context,AppData.displayName(context,account)+" · "+(changed?tr("Gem Mine gestart","Gem Mine started"):tr("Timer is al gestart","Timer already started")),Toast.LENGTH_SHORT).show();
-    }catch(Exception e){Toast.makeText(context,tr("Synchroniseer dit account eerst opnieuw.","Sync this account again first."),Toast.LENGTH_LONG).show();}
-    finish();
-   })
-   .setNegativeButton(tr("Annuleren","Cancel"),(d,w)->finish()).setOnCancelListener(d->finish()));
+ /** An explicit account must still exist; do not silently substitute another. */
+ static String automaticAccount(java.util.List<String> accounts,String chosen){
+  if(chosen!=null)return accounts.contains(chosen)?chosen:null;
+  return accounts.size()==1?accounts.get(0):null;
+ }
+ private void collect(String account){
+  // Selection (or tapping the shortcut for a single account) is the user action.
+  // Keep the existing level/export validation and short duplicate-tap protection.
+  try{
+   if(!GemMineForecast.valid(GemMineTracker.level(AppData.prefs(context),account))){
+    Toast.makeText(context,AppData.displayName(context,account)+" · "+tr("Synchroniseer eerst dit account","Sync this account first"),Toast.LENGTH_LONG).show();
+    return;
+   }
+   boolean changed=GemMineTracker.collected(context,account,System.currentTimeMillis());
+   Toast.makeText(context,AppData.displayName(context,account)+" · "+(changed?tr("Gem Mine gestart","Gem Mine started"):tr("Timer is al gestart","Timer already started")),Toast.LENGTH_SHORT).show();
+  }catch(Exception e){
+   Toast.makeText(context,tr("Synchroniseer dit account eerst opnieuw.","Sync this account again first."),Toast.LENGTH_LONG).show();
+  }finally{finish();}
  }
 }

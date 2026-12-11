@@ -77,4 +77,12 @@ public class CategoryControlsTest {
    assertEquals(4,mapped.size());
   }
  }
+
+ @Test public void gemCollectionSkipsPickerForSingleOrExplicitAccount(){
+  assertNull(GemMineDialog.automaticAccount(java.util.Collections.emptyList(),null));
+  assertEquals("A",GemMineDialog.automaticAccount(Arrays.asList("A"),null));
+  assertNull(GemMineDialog.automaticAccount(Arrays.asList("A","B"),null));
+  assertEquals("B",GemMineDialog.automaticAccount(Arrays.asList("A","B"),"B"));
+  assertNull(GemMineDialog.automaticAccount(Arrays.asList("A"),"Deleted"));
+ }
 }

@@ -53,7 +53,7 @@ final class GemMineTracker {
    return GemMineForecast.calculate(collected,obs,ClockTowerTracker.load(prefs,account).intervals,now);
   }catch(Exception e){return null;}
  }
- /** Called ONLY after explicit account selection and confirmation that gems were collected. */
+ /** Called only by an explicit collection shortcut tap or account selection. */
  static boolean collected(Context ctx,String account,long now)throws JSONException{
   synchronized(QuickSyncImporter.class){
    SharedPreferences prefs=AppData.prefs(ctx);
