@@ -341,7 +341,7 @@ public final class MainActivity extends Activity {
   languageButton.setBackground(clashSurface(0xff332342,0xff75518f,12));
   LinearLayout.LayoutParams langParams=new LinearLayout.LayoutParams(dp(62),dp(48));langParams.setMargins(dp(4),0,dp(2),0);
   headingRow.addView(languageButton,langParams);languageButton.setOnClickListener(v->chooseLanguage());
-  TextView subtitle=label("COMMAND CENTER / V7",11);subtitle.setTextColor(0xffb5a5ff);root.addView(subtitle);
+  TextView subtitle=label("COMMAND CENTER / "+installedVersionLabel(),11);subtitle.setTextColor(0xffb5a5ff);root.addView(subtitle);
   View accent=new View(this);accent.setBackgroundColor(0xffd2a96e);LinearLayout.LayoutParams accentLp=new LinearLayout.LayoutParams(dp(56),dp(2));accentLp.setMargins(dp(12),0,0,dp(8));root.addView(accent,accentLp);
   }
   screenContent=new LinearLayout(this);screenContent.setOrientation(1);root.addView(screenContent);
@@ -437,6 +437,12 @@ public final class MainActivity extends Activity {
   item.setOnClickListener(v->task.run());
  }
  private void showSettingsScreen(){
+  // Always show the actual installed version, including in Google Play builds.
+  TextView version=label((I18n.english(this)?"App version: ":"Appversie: ")+installedVersionLabel(),13);
+  version.setTextColor(0xffb5a5ff);
+  version.setTextIsSelectable(true);
+  version.setPadding(dp(12),dp(8),dp(12),dp(12));
+  screenContent.addView(version,new LinearLayout.LayoutParams(-1,-2));
   // On unfolded phones and tablets, split settings into two compact columns.
   // Narrow screens retain a natural single-column reading order.
   LinearLayout left=screenContent,right=screenContent;
@@ -632,6 +638,17 @@ public final class MainActivity extends Activity {
      AppData.saveAccountName(this,key,display);TimerWidget.update(this);draw();
     }).setNegativeButton(t("Annuleren"),null).show();
   }).setNegativeButton(t("Annuleren"),null).show();
+ }
+ /** The installed package version, without subtracting any build offset. */
+ private String installedVersionLabel(){
+  String name=BuildConfig.VERSION_NAME;
+  long code=BuildConfig.VERSION_CODE;
+  try{
+   android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
+   if(info.versionName!=null&&!info.versionName.isEmpty())name=info.versionName;
+   code=android.os.Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
+  }catch(Exception ignored){/* Fall back to the version compiled into this build. */}
+  return name+" ("+code+")";
  }
  /** The APK has GitHub run_number + 1000 as its Android versionCode. */
  private String installedBuildDescription(){

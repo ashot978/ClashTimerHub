@@ -1,72 +1,54 @@
 <en-US>
-• Aligned Builder Base timers with the corresponding Home Village columns.
-• Preserved compact row spacing and the selected timer order.
+• The actual installed app version and version code are now visible in Overview and Settings.
 </en-US>
 <nl-NL>
-• Builder Base-timers uitgelijnd met de bijbehorende Home Village-kolommen.
-• Compacte regelafstanden en gekozen timervolgorde behouden.
+• De daadwerkelijke geïnstalleerde appversie en versiecode zijn nu zichtbaar in Overzicht en Instellingen.
 </nl-NL>
 <de-DE>
-• Timer der Bauarbeiterbasis an den entsprechenden Heimatdorfspalten ausgerichtet.
-• Kompakte Zeilenabstände und gewählte Timer-Reihenfolge beibehalten.
+• Die tatsächlich installierte App-Version und der Versionscode werden nun in Übersicht und Einstellungen angezeigt.
 </de-DE>
 <fr-FR>
-• Alignement des minuteurs de la base des ouvriers sur les colonnes du village principal.
-• Espacement compact et ordre des minuteurs conservés.
+• La version installée de l'application et son code de version sont désormais affichés dans l'aperçu et les paramètres.
 </fr-FR>
 <es-ES>
-• Temporizadores de la base del constructor alineados con las columnas correspondientes de la aldea principal.
-• Se mantienen el espaciado compacto y el orden elegido.
+• La versión instalada de la aplicación y su código de versión ahora se muestran en el resumen y los ajustes.
 </es-ES>
 <it-IT>
-• Timer della base del costruttore allineati alle colonne corrispondenti del villaggio principale.
-• Spaziatura compatta e ordine selezionato mantenuti.
+• La versione installata dell'app e il codice versione sono ora visibili nella panoramica e nelle impostazioni.
 </it-IT>
 <pt-BR>
-• Temporizadores da base do construtor alinhados às colunas correspondentes da vila principal.
-• Espaçamento compacto e ordem escolhida preservados.
+• A versão instalada do aplicativo e o código da versão agora aparecem na visão geral e nas configurações.
 </pt-BR>
 <pt-PT>
-• Temporizadores da base do construtor alinhados com as colunas correspondentes da aldeia principal.
-• Espaçamento compacto e ordem escolhida mantidos.
+• A versão instalada da aplicação e o código de versão são agora apresentados na visão geral e nas definições.
 </pt-PT>
 <pl-PL>
-• Liczniki bazy budowniczego wyrównane do odpowiednich kolumn głównej wioski.
-• Zachowano małe odstępy i wybraną kolejność liczników.
+• Zainstalowana wersja aplikacji i jej kod są teraz widoczne w przeglądzie i ustawieniach.
 </pl-PL>
 <tr-TR>
-• İnşaatçı Üssü zamanlayıcıları ilgili Ana Köy sütunlarıyla hizalandı.
-• Kompakt satır aralıkları ve seçilen zamanlayıcı sırası korundu.
+• Yüklü uygulama sürümü ve sürüm kodu artık genel bakışta ve ayarlarda görüntüleniyor.
 </tr-TR>
 <ja-JP>
-• 大工の拠点のタイマーを本拠地の対応する列に整列。
-• コンパクトな行間隔と選択したタイマー順序を維持。
+• インストール済みのアプリのバージョンとバージョンコードを概要画面と設定画面に表示。
 </ja-JP>
 <ko-KR>
-• 장인 기지 타이머를 본 마을의 해당 열에 맞춰 정렬.
-• 간결한 행 간격과 선택한 타이머 순서 유지.
+• 설치된 앱 버전과 버전 코드를 개요 및 설정 화면에 표시합니다.
 </ko-KR>
 <zh-CN>
-• 建筑大师基地计时器与家乡对应列对齐。
-• 保留紧凑行间距和所选计时器顺序。
+• 概览和设置页面现可显示实际安装的应用版本及版本代码。
 </zh-CN>
 <hi-IN>
-• बिल्डर बेस टाइमर को होम विलेज के संबंधित कॉलम से संरेखित किया गया।
-• कॉम्पैक्ट पंक्ति अंतराल और चुना गया टाइमर क्रम बरकरार।
+• इंस्टॉल किए गए ऐप का वास्तविक वर्ज़न और वर्ज़न कोड अब ओवरव्यू और सेटिंग्स में दिखाई देते हैं।
 </hi-IN>
 <sv-SE>
-• Byggarbasens timers justerade mot motsvarande kolumner i hembyn.
-• Kompakta radavstånd och vald timerordning bibehålls.
+• Den installerade appversionen och versionskoden visas nu i översikten och inställningarna.
 </sv-SE>
 <da-DK>
-• Byggerbasens timere justeret efter de tilsvarende kolonner i hovedlandsbyen.
-• Kompakt rækkeafstand og valgt timerrækkefølge bevaret.
+• Den installerede appversion og versionskoden vises nu i oversigten og indstillingerne.
 </da-DK>
 <fi-FI>
-• Rakentajatukikohdan ajastimet kohdistettu kotikylän vastaaviin sarakkeisiin.
-• Tiiviit rivivälit ja valittu ajastinjärjestys säilytetty.
+• Asennetun sovelluksen versio ja versiokoodi näkyvät nyt yleiskatsauksessa ja asetuksissa.
 </fi-FI>
 <cs-CZ>
-• Časovače základny stavitelů zarovnány s odpovídajícími sloupci hlavní vesnice.
-• Zachovány kompaktní rozestupy a zvolené pořadí časovačů.
+• Skutečná nainstalovaná verze aplikace a kód verze se nyní zobrazují v přehledu a nastavení.
 </cs-CZ>

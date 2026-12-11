@@ -1,7 +1,5 @@
 ### NL
-- Builder Base-timers uitgelijnd met de bijbehorende Home Village-kolommen.
-- Compacte regelafstanden en gekozen timervolgorde behouden.
+- De daadwerkelijke geïnstalleerde appversie en versiecode zijn nu zichtbaar in Overzicht en Instellingen.
 
 ### EN
-- Aligned Builder Base timers with the corresponding Home Village columns.
-- Preserved compact row spacing and the selected timer order.
+- The actual installed app version and version code are now visible in Overview and Settings.
