@@ -102,4 +102,38 @@ public class CategoryControlsTest {
   assertEquals("Vol",AllTimersTestService.gemIdleLabel(true,true,false));
   assertEquals("—",AllTimersTestService.gemIdleLabel(true,false,true));
  }
+
+ @Test public void explicitBuilderSortingDoesNotUseOtherVillageOrResearch(){
+  AllTimersTestData.Account a=new AllTimersTestData.Account("A"),b=new AllTimersTestData.Account("B");
+  a.builderAt=200;a.bbBuilderAt=110;a.labAt=101;
+  b.builderAt=150;b.bbBuilderAt=300;
+  boolean[] all={true,true,true,true,true,true,true,true};
+  assertTrue(AllTimersWidgetSettings.compareTimerPriority(a,b,AllTimersWidgetSettings.sortingCategories(AllTimersWidgetSettings.HOME_NEXT_BUILDER,all))>0);
+  assertTrue(AllTimersWidgetSettings.compareTimerPriority(a,b,AllTimersWidgetSettings.sortingCategories(AllTimersWidgetSettings.BB_NEXT_BUILDER,all))<0);
+  assertTrue(AllTimersWidgetSettings.compareTimerPriority(a,b,AllTimersWidgetSettings.sortingCategories(AllTimersWidgetSettings.BOTH_NEXT_BUILDER,all))<0);
+  a.labReady=4;b.ready=1;
+  assertTrue(AllTimersWidgetSettings.compareTimerPriority(a,b,AllTimersWidgetSettings.sortingCategories(AllTimersWidgetSettings.HOME_NEXT_BUILDER,all))>0);
+  assertTrue(AllTimersWidgetSettings.compareTimerPriority(a,b,AllTimersWidgetSettings.sortingCategories(AllTimersWidgetSettings.NEXT_VISIBLE_TIMER,all))<0);
+ }
+ @Test public void legacySortModesAndDropdownMappingRemainStable(){
+  boolean[] home={true,true,true,true,false,false,false,false},both={true,true,true,true,true,true,true,true};
+  assertEquals(AllTimersWidgetSettings.HOME_NEXT_BUILDER,AllTimersWidgetSettings.resolveSortMode(0,home));
+  assertEquals(AllTimersWidgetSettings.NEXT_VISIBLE_TIMER,AllTimersWidgetSettings.resolveSortMode(0,both));
+  assertEquals(AllTimersWidgetSettings.NAME,AllTimersWidgetSettings.resolveSortMode(1,both));
+  assertEquals(AllTimersWidgetSettings.MANUAL,AllTimersWidgetSettings.resolveSortMode(2,both));
+  for(int i=0;i<6;i++)assertEquals(i,AllTimersWidgetSettings.sortOptionIndex(AllTimersWidgetSettings.sortOptionAt(i)));
+ }
+ @Test public void pairedFloatingButtonsKeepSwordLeftAtEveryScreenEdge(){
+  for(int width:new int[]{320,400,720,1200}){
+   for(int request:new int[]{-100,0,100,width/2,width-52,width,width+100}){
+    int sync=FloatingButtonPositions.pairSyncX(request,width,52,52,6);
+    int gem=FloatingButtonPositions.pairGemX(sync,52,6);
+    assertTrue(sync>=0);
+    assertEquals(58,gem-sync);
+    assertTrue(gem+52<=width);
+   }
+  }
+  assertEquals(210,FloatingButtonPositions.pairSyncX(319,320,52,52,6));
+  assertEquals(268,FloatingButtonPositions.pairGemX(210,52,6));
+ }
 }

@@ -63,11 +63,12 @@ public final class FloatingSyncService extends Service {
  private void initSyncPosition(){
   int size=dp(52);
   params=new WindowManager.LayoutParams(size,size,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
-  params.gravity=Gravity.TOP|Gravity.START;
+  params.gravity=Gravity.TOP|Gravity.LEFT;
   android.util.DisplayMetrics m=getResources().getDisplayMetrics();
   android.content.SharedPreferences preferences=AppData.prefs(this);
-  params.x=Math.max(0,Math.min(m.widthPixels-size,preferences.getInt("floatingX",m.widthPixels-size)));
-  params.y=Math.max(0,Math.min(m.heightPixels-size,preferences.getInt("floatingY",m.heightPixels/3)));
+  params.x=FloatingButtonPositions.clamp(preferences.getInt("floatingX",m.widthPixels-size),m.widthPixels,size);
+  params.y=FloatingButtonPositions.clamp(preferences.getInt("floatingY",m.heightPixels/3),m.heightPixels,size);
+  if(FloatingControls.enabled(this,false)&&FloatingControls.enabled(this,true))clampPairAnchor();
  }
  private void addSyncBubble(){
   if(manager==null||bubble!=null||params==null)return;
@@ -95,10 +96,14 @@ public final class FloatingSyncService extends Service {
       }
       if(moved&&!shuttingDown){
        android.util.DisplayMetrics metrics=getResources().getDisplayMetrics();
-       params.x=Math.max(0,Math.min(metrics.widthPixels-params.width,originalX+dx));
-       params.y=Math.max(0,Math.min(metrics.heightPixels-params.height,originalY+dy));
-       if(manager!=null)manager.updateViewLayout(v,params);
-       positionGemBubble();
+       int requestedX=originalX+dx,requestedY=originalY+dy;
+       if(gemBubble!=null&&gemParams!=null){
+        movePair(requestedX,requestedY);
+       }else{
+        params.x=FloatingButtonPositions.clamp(requestedX,metrics.widthPixels,params.width);
+        params.y=FloatingButtonPositions.clamp(requestedY,metrics.heightPixels,params.height);
+        if(manager!=null)manager.updateViewLayout(v,params);
+       }
        highlightDropTarget();
       }
       return true;
@@ -127,6 +132,10 @@ public final class FloatingSyncService extends Service {
  private void reconcileBubbles(){
   if(manager==null||params==null)return;
   if(FloatingControls.enabled(this,false)){
+   if(bubble==null&&FloatingControls.enabled(this,true)){
+    clampPairAnchor();
+    if(gemBubble!=null&&gemParams!=null)movePair(params.x,params.y);
+   }
    if(bubble==null)try{addSyncBubble();}
    catch(RuntimeException error){
     AppData.prefs(this).edit().putBoolean(FloatingControls.SYNC,false).commit();
@@ -161,7 +170,7 @@ public final class FloatingSyncService extends Service {
   gemParams=new WindowManager.LayoutParams(params.width,params.height,params.type,
    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|
    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
-  gemParams.gravity=Gravity.TOP|Gravity.START;
+  gemParams.gravity=Gravity.TOP|Gravity.LEFT;
   updateGemPosition();
   gem.setOnClickListener(v->{
    if(shuttingDown||syncReading)return;
@@ -218,21 +227,57 @@ public final class FloatingSyncService extends Service {
    gemParams.y=Math.max(0,Math.min(m.heightPixels-gemParams.height,p.getInt("floatingGemY",params.y)));
    return;
   }
-  int gap=dp(6),right=params.x+params.width+gap,left=params.x-gemParams.width-gap;
+  movePair(params.x,params.y);
+ }
+ private void clampPairAnchor(){
+  android.util.DisplayMetrics m=getResources().getDisplayMetrics();
+  int gemWidth=gemParams==null?params.width:gemParams.width;
+  int gemHeight=gemParams==null?params.height:gemParams.height;
+  params.x=FloatingButtonPositions.pairSyncX(params.x,m.widthPixels,params.width,gemWidth,dp(6));
+  params.y=FloatingButtonPositions.clamp(params.y,m.heightPixels,Math.max(params.height,gemHeight));
+ }
+ private void updateOverlay(View view,WindowManager.LayoutParams layout){
+  if(manager==null||view==null||layout==null)return;
+  try{manager.updateViewLayout(view,layout);}
+  catch(RuntimeException error){android.util.Log.w("ClashTimerHub","Floating overlay position unavailable",error);}
+ }
+ private void movePair(int x,int y){
+  if(params==null||gemParams==null)return;
+  int previousGemX=gemParams.x;
+  params.x=x;params.y=y;
+  clampPairAnchor();
+  gemParams.x=FloatingButtonPositions.pairGemX(params.x,params.width,dp(6));
   gemParams.y=params.y;
-  if(right+gemParams.width<=m.widthPixels)gemParams.x=right;
-  else if(left>=0)gemParams.x=left;
-  else{
-   gemParams.x=params.x;
-   int below=params.y+params.height+gap;
-   gemParams.y=below+gemParams.height<=m.heightPixels?below:Math.max(0,params.y-gemParams.height-gap);
+  if(gemParams.x>previousGemX){
+   updateOverlay(gemBubble,gemParams);updateOverlay(bubble,params);
+  }else{
+   updateOverlay(bubble,params);updateOverlay(gemBubble,gemParams);
   }
  }
  private void positionGemBubble(){
   if(manager==null||gemBubble==null||gemParams==null)return;
-  updateGemPosition();
-  try{manager.updateViewLayout(gemBubble,gemParams);}
-  catch(RuntimeException error){android.util.Log.w("ClashTimerHub","Gem Mine overlay position unavailable",error);}
+  if(bubble!=null)movePair(params.x,params.y);
+  else{
+   updateGemPosition();updateOverlay(gemBubble,gemParams);
+  }
+ }
+ @Override public void onConfigurationChanged(android.content.res.Configuration config){
+  super.onConfigurationChanged(config);
+  if(manager==null||params==null||shuttingDown)return;
+  int size=dp(52);
+  params.width=params.height=size;
+  if(gemParams!=null)gemParams.width=gemParams.height=size;
+  android.util.DisplayMetrics m=getResources().getDisplayMetrics();
+  if(bubble!=null&&gemBubble!=null)movePair(params.x,params.y);
+  else if(bubble!=null){
+   params.x=FloatingButtonPositions.clamp(params.x,m.widthPixels,size);
+   params.y=FloatingButtonPositions.clamp(params.y,m.heightPixels,size);
+   updateOverlay(bubble,params);
+  }else if(gemBubble!=null){
+   gemParams.x=FloatingButtonPositions.clamp(gemParams.x,m.widthPixels,size);
+   gemParams.y=FloatingButtonPositions.clamp(gemParams.y,m.heightPixels,size);
+   updateOverlay(gemBubble,gemParams);
+  }
  }
  private void handleTap(){
   long now=SystemClock.uptimeMillis();

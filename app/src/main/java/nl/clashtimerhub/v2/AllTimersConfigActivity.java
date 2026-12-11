@@ -98,19 +98,19 @@ public final class AllTimersConfigActivity extends Activity {
     categoryChecks[index]=check;content.addView(check);
    }
   }
-  heading(content,tr("Volgorde van categorieën","Category order"),
-   tr("Iedere categorie houdt zijn eigen timer en eindkloktijd bij elkaar.",
-      "Each category keeps its countdown and finish time together."));
+  heading(content,tr("Home Village · categorievolgorde","Home Village · category order"),
+   tr("In brede gecombineerde widgets volgt Builder Base de bijbehorende kolommen.",
+      "In wide combined widgets, Builder Base follows the corresponding columns."));
   columnRows=new LinearLayout(this);columnRows.setOrientation(LinearLayout.VERTICAL);
   content.addView(columnRows);drawColumns();
   heading(content,tr("Accountsortering","Account sorting"),
-   tr("Volgende bouwer sorteert op de echte eindtijd, inclusief Builder Potion.",
-      "Next builder uses actual completion including Builder Potion boosts."));
+   tr("Kies op welk dorp of welke timers je sorteert. Voltooide timers komen eerst; daarna de vroegste bekende eindtijd. Bouwersopties kijken alleen naar bouwers, ook als hun kolom verborgen is.",
+      "Choose the village or timers to sort by. Completed timers come first, then the earliest known finish. Builder options use only builders, even if their column is hidden."));
   sorter=new Spinner(this);
   sorter.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,
-   english?new String[]{"Next builder (boost-adjusted)","Account name (A–Z)","Manual order"}:
-    new String[]{"Volgende bouwer (incl. boost)","Accountnaam (A–Z)","Eigen volgorde"}));
-  sorter.setSelection(AllTimersWidgetSettings.sort(this,widgetId));
+   english?new String[]{"Home Village · Next builder","Builder Base · Next builder","Both villages · Next builder","All visible categories · Next timer","Account name (A–Z)","Manual order"}:
+    new String[]{"Home Village · Volgende bouwer","Builder Base · Volgende bouwer","Beide dorpen · Volgende bouwer","Alle zichtbare categorieën · Volgende timer","Accountnaam (A–Z)","Eigen volgorde"}));
+  sorter.setSelection(AllTimersWidgetSettings.sortOptionIndex(AllTimersWidgetSettings.sort(this,widgetId)));
   content.addView(sorter,new LinearLayout.LayoutParams(-1,dp(50)));
   heading(content,tr("Accounts","Accounts"),
    tr("Selecteer accounts of kies alle accounts. Iedere widget wordt apart bewaard.",
@@ -231,7 +231,7 @@ public final class AllTimersConfigActivity extends Activity {
    edit.putBoolean(AllTimersWidgetSettings.visibilityKey(AllTimersWidgetSettings.CATEGORIES[i],widgetId),categoryChecks[i].isChecked());
   edit
    .putString(AllTimersWidgetSettings.key("columns",widgetId),new JSONArray(columns).toString())
-   .putInt(AllTimersWidgetSettings.key("sort",widgetId),sorter.getSelectedItemPosition())
+   .putInt(AllTimersWidgetSettings.key("sort",widgetId),AllTimersWidgetSettings.sortOptionAt(sorter.getSelectedItemPosition()))
    .remove(AllTimersWidgetSettings.key("rowLines",widgetId))
    .remove(AllTimersWidgetSettings.key("topCategory",widgetId))
    .putBoolean(AllTimersWidgetSettings.key("gemControl",widgetId),gemControl.isChecked())

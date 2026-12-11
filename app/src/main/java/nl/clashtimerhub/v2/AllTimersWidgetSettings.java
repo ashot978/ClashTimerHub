@@ -74,7 +74,31 @@ final class AllTimersWidgetSettings {
   for(int i=0;i<CATEGORIES.length;i++)if(selected(visible,i)&&a.finishFor(i)>0)next=Math.min(next,a.finishFor(i));
   return next;
  }
- static final int NEXT_BUILDER=0,NAME=1,MANUAL=2;
+ // Keep historical numeric IDs for persisted settings. Zero was ambiguous.
+ static final int NEXT_BUILDER=0,NAME=1,MANUAL=2,
+  HOME_NEXT_BUILDER=3,BB_NEXT_BUILDER=4,BOTH_NEXT_BUILDER=5,NEXT_VISIBLE_TIMER=6;
+ private static final int[] SORT_OPTIONS={HOME_NEXT_BUILDER,BB_NEXT_BUILDER,BOTH_NEXT_BUILDER,NEXT_VISIBLE_TIMER,NAME,MANUAL};
+ static int sortOptionAt(int position){return position>=0&&position<SORT_OPTIONS.length?SORT_OPTIONS[position]:HOME_NEXT_BUILDER;}
+ static int sortOptionIndex(int mode){
+  for(int i=0;i<SORT_OPTIONS.length;i++)if(SORT_OPTIONS[i]==mode)return i;
+  return 0;
+ }
+ static int resolveSortMode(int stored,boolean[] visible){
+  if(stored>=NAME&&stored<=NEXT_VISIBLE_TIMER)return stored;
+  return unified(visible)?NEXT_VISIBLE_TIMER:HOME_NEXT_BUILDER;
+ }
+ static boolean[] sortingCategories(int mode,boolean[] visible){
+  if(mode==NEXT_VISIBLE_TIMER)return visible;
+  boolean[] result=new boolean[CATEGORIES.length];
+  if(mode==HOME_NEXT_BUILDER||mode==BOTH_NEXT_BUILDER)result[0]=true;
+  if(mode==BB_NEXT_BUILDER||mode==BOTH_NEXT_BUILDER)result[4]=true;
+  return result;
+ }
+ static int compareTimerPriority(AllTimersTestData.Account a,AllTimersTestData.Account b,boolean[] categories){
+  int aPending=actionableCount(a,categories),bPending=actionableCount(b,categories);
+  if(aPending!=bPending)return Integer.compare(bPending,aPending);
+  return Long.compare(earliest(a,categories),earliest(b,categories));
+ }
  static final int SINGLE_LINE=0,TWO_LINES=1;
  private static final String PREFS="WidgetPreferences";
  private static final String[] DEFAULT={LAB,PETS,BUILDERS};
@@ -96,7 +120,7 @@ final class AllTimersWidgetSettings {
  }
  static int sort(Context ctx,int id){
   int mode=preferences(ctx).getInt(key("sort",id),NEXT_BUILDER);
-  return mode>=NEXT_BUILDER&&mode<=MANUAL?mode:NEXT_BUILDER;
+  return resolveSortMode(mode,visibility(ctx,id));
  }
  /** Category shown alongside account/helpers in optional two-line mode. */
  static String topCategory(Context ctx,int id){
@@ -159,16 +183,10 @@ final class AllTimersWidgetSettings {
   HashMap<String,Integer> ranks=new HashMap<>();
   for(int i=0;i<manual.size();i++)ranks.put(manual.get(i),i);
   int mode=sort(ctx,widgetId);
-  // A hidden helper section must not unexpectedly reorder accounts.
-  boolean[] visible=visibility(ctx,widgetId);
+  boolean[] categories=sortingCategories(mode,visibility(ctx,widgetId));
   Collections.sort(out,(a,b)->{
-   if(mode==NEXT_BUILDER){
-    int aPending=actionableCount(a,visible);
-    int bPending=actionableCount(b,visible);
-    if((aPending>0)!=(bPending>0))return aPending>0?-1:1;
-    if(aPending>0&&bPending>0&&aPending!=bPending)
-     return Integer.compare(bPending,aPending);
-    int c=Long.compare(unified(visible)?earliest(a,visible):a.builderAt,unified(visible)?earliest(b,visible):b.builderAt);
+   if(mode>=HOME_NEXT_BUILDER&&mode<=NEXT_VISIBLE_TIMER){
+    int c=compareTimerPriority(a,b,categories);
     if(c!=0)return c;
    }else if(mode==NAME){
     int c=AppData.displayName(ctx,a.key).compareToIgnoreCase(AppData.displayName(ctx,b.key));
