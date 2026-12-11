@@ -36,4 +36,23 @@ public class CategoryControlsTest {
   assertFalse(AllTimersWidgetSettings.villageVisible(onlyBuilderBase,0));
   assertTrue(AllTimersWidgetSettings.villageVisible(onlyBuilderBase,1));
  }
+
+ @Test public void wideCombinedKeepsOriginalHomeHeightAndAddsExactlyOneRow(){
+  boolean[] home={true,true,true,true,false,false,false,false};
+  boolean[] both={true,true,true,true,true,true,true,true};
+  assertEquals(31,AllTimersWidgetSettings.accountRowDp(home,2,false));
+  assertEquals(60,AllTimersWidgetSettings.accountRowDp(both,2,false));
+  assertTrue(AllTimersWidgetSettings.builderBaseRowVisible(both,true,0));
+  assertFalse(AllTimersWidgetSettings.builderBaseRowVisible(both,true,1));
+ }
+ @Test public void compactRowsStayReadableAndHiddenBuilderBaseRowsCollapse(){
+  boolean[] both={true,true,true,true,true,true,true,true};
+  assertEquals(49+48,AllTimersWidgetSettings.accountRowDp(both,1,false));
+  assertEquals(71+44,AllTimersWidgetSettings.accountRowDp(both,0,false));
+  assertEquals(49+48,AllTimersWidgetSettings.accountRowDp(both,2,true));
+  boolean[] gemOnly={false,false,false,false,false,false,false,true};
+  assertFalse(AllTimersWidgetSettings.builderBaseRowVisible(gemOnly,false,0));
+  assertTrue(AllTimersWidgetSettings.builderBaseRowVisible(gemOnly,false,1));
+  assertEquals(22+24,AllTimersWidgetSettings.accountRowDp(gemOnly,1,false));
+ }
 }

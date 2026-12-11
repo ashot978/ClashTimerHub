@@ -51,10 +51,7 @@ public final class AllTimersTestWidget extends AppWidgetProvider {
     if(Build.VERSION.SDK_INT>=31){
      int mode=layoutMode(ctx,id);
      boolean[] visible=AllTimersWidgetSettings.visibility(ctx,id);
-     int villageRowDp=Math.round(ctx.getResources().getDimension(R.dimen.widget_village_row_height)/ctx.getResources().getDisplayMetrics().density);
-     int rowDp=AllTimersWidgetSettings.unified(visible)?
-      19+(AllTimersWidgetSettings.villageVisible(visible,0)?villageRowDp:0)+(AllTimersWidgetSettings.villageVisible(visible,1)?villageRowDp:0):
-      AllTimersWidgetSettings.twoLines(ctx,id)?49:mode==2?31:mode==1?49:71;
+     int rowDp=AllTimersWidgetSettings.accountRowDp(visible,mode,AllTimersWidgetSettings.twoLines(ctx,id));
      int requestedHeight=widgetHeight(ctx,id);
      int available=Math.max(56,requestedHeight-99);
      int target=Math.max(56,Math.min(shown.size()*rowDp+2,available));
@@ -83,7 +80,9 @@ public final class AllTimersTestWidget extends AppWidgetProvider {
     Intent gem=new Intent(ctx,GemMineActivity.class).setAction("nl.clashtimerhub.v2.GEM_MINE_"+id)
      .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     rv.setOnClickPendingIntent(R.id.all_timers_gem,PendingIntent.getActivity(ctx,949400+id,gem,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-    rv.setViewVisibility(R.id.all_timers_gem,AllTimersWidgetSettings.shown(ctx,id,AllTimersWidgetSettings.GEM_MINE)?android.view.View.VISIBLE:android.view.View.GONE);
+    // Collection is an independent action, not a timer visibility setting.
+    rv.setViewVisibility(R.id.all_timers_gem,android.view.View.VISIBLE);
+    rv.setTextColor(R.id.all_timers_sync,floating?0xff8be3ad:0xffcbb5d9);
     manager.updateAppWidget(id,rv);
    }catch(Exception error){android.util.Log.e("ClashTimerHub","All Timers widget error",error);}
   }

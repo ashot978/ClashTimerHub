@@ -45,7 +45,7 @@
     android:layout_width="0dp" android:layout_weight="1"
     android:layout_height="match_parent" android:gravity="center"
     android:text="💎 Gem Mine" android:contentDescription="Register Gem Mine collection"
-    android:textSize="12sp" android:textColor="#FFD783" android:textStyle="bold"/>
+    android:textSize="13sp" android:textColor="#FFD783" android:textStyle="bold"/>
    <TextView android:id="@+id/all_timers_settings"
     android:layout_width="48dp" android:layout_height="match_parent"
     android:gravity="center" android:text="⚙"

@@ -79,91 +79,99 @@ public final class AllTimersTestService extends RemoteViewsService {
    if(position<0||position>=accounts.size())return null;
    AllTimersTestData.Account a=accounts.get(position);
    long now=System.currentTimeMillis();
-   if(AllTimersWidgetSettings.unified(visible))return renderVillages(a,now);
-   // Two-line mode uses the compact row with account/status above all three timers.
-   // Single-line mode remains unchanged and keeps its original responsive layouts.
-   int layout=twoLines?R.layout.widget_all_timers_account_two_line:
-    layoutMode==2?R.layout.widget_all_timers_account_wide:
-    layoutMode==1?R.layout.widget_all_timers_account_compact:
-     R.layout.widget_all_timers_account_narrow;
+   boolean combined=AllTimersWidgetSettings.unified(visible);
+   boolean wide=layoutMode==2&&!twoLines;
+   int layout=combined?
+    (twoLines?R.layout.widget_all_timers_combined_two_line:
+     layoutMode==2?R.layout.widget_all_timers_combined_wide:
+      layoutMode==1?R.layout.widget_all_timers_combined_compact:R.layout.widget_all_timers_combined_narrow):
+    (twoLines?R.layout.widget_all_timers_account_two_line:
+     layoutMode==2?R.layout.widget_all_timers_account_wide:
+      layoutMode==1?R.layout.widget_all_timers_account_compact:R.layout.widget_all_timers_account_narrow);
    RemoteViews rv=new RemoteViews(ctx.getPackageName(),layout);
-   rv.setTextViewText(R.id.all_account_name,AppData.displayName(ctx,a.key));
-   rv.setTextViewText(R.id.all_account_builders,a.ready+"✓ "+a.builders+"⚒");
-   boolean helpers=AllTimersWidgetSettings.preferences(ctx).getBoolean(
-    AllTimersWidgetSettings.key("helpers",widgetId),true);
-   rv.setTextViewText(R.id.all_account_helpers,
-    helpers&&!a.helpers.isEmpty()?a.helpers:"");
-   rv.setTextColor(R.id.all_account_helpers,GOLD);
-   // One winner across every visible account and timer type, regardless of row/column order.
-   NextTimerHighlight.Selection highlight=NextTimerHighlight.find(accounts,helpers,now);
-   setTimerOutline(rv,R.id.all_account_helpers,
-    helpers&&highlight!=null&&highlight.matches(a.key,NextTimerHighlight.HELPERS,a.helperNext));
-   for(int slot=0;slot<3;slot++){
-    renderSlot(rv,slot,columns[slot],a,now,highlight);
-    // Every point in the row opens the same account, never a potion editor.
-    rv.setOnClickFillInIntent(GROUPS[slot],new Intent().putExtra("account",a.key));
+   NextTimerHighlight.Selection highlight=NextTimerHighlight.find(accounts,visible,now);
+   Intent accountTap=new Intent().putExtra("account",a.key);
+   boolean home=AllTimersWidgetSettings.villageVisible(visible,0);
+   if(combined){
+    rv.setViewVisibility(R.id.all_account_row,home?View.VISIBLE:View.GONE);
+    rv.setInt(R.id.all_account_row,"setBackgroundResource",0);
+    rv.setViewVisibility(R.id.bb_only_name,home?View.GONE:View.VISIBLE);
+    rv.setTextViewText(R.id.bb_only_name,AppData.displayName(ctx,a.key));
+    rv.setOnClickFillInIntent(R.id.all_combined_row,accountTap);
+    rv.setOnClickFillInIntent(R.id.bb_only_name,accountTap);
+    rv.setViewVisibility(R.id.bb_row_0,AllTimersWidgetSettings.builderBaseRowVisible(visible,wide,0)?View.VISIBLE:View.GONE);
+    if(!wide)rv.setViewVisibility(R.id.bb_row_1,AllTimersWidgetSettings.builderBaseRowVisible(visible,false,1)?View.VISIBLE:View.GONE);
+    for(int slot=0;slot<4;slot++)renderBuilderBaseSlot(rv,slot,a,now,highlight,wide);
    }
-   rv.setOnClickFillInIntent(R.id.all_account_row,new Intent().putExtra("account",a.key));
+   if(home){
+    // Use the existing Home Village layout, renderer, order, helper summary and builder count.
+    rv.setTextViewText(R.id.all_account_name,AppData.displayName(ctx,a.key));
+    rv.setTextViewText(R.id.all_account_builders,a.ready+"✓ "+a.builders+"⚒");
+    rv.setViewVisibility(R.id.all_account_builders,visible[0]?View.VISIBLE:View.GONE);
+    boolean helpers=visible[3];
+    rv.setTextViewText(R.id.all_account_helpers,helpers&&!a.helpers.isEmpty()?a.helpers:"");
+    rv.setTextColor(R.id.all_account_helpers,GOLD);
+    setTimerOutline(rv,R.id.all_account_helpers,
+     helpers&&highlight!=null&&highlight.matches(a.key,NextTimerHighlight.HELPERS,a.helperNext));
+    for(int slot=0;slot<3;slot++){
+     int category=java.util.Arrays.asList(AllTimersWidgetSettings.CATEGORIES).indexOf(columns[slot]);
+     boolean show=category>=0&&visible[category];
+     rv.setViewVisibility(GROUPS[slot],show?View.VISIBLE:View.GONE);
+     if(show)renderSlot(rv,slot,columns[slot],a,now,highlight);
+     rv.setOnClickFillInIntent(GROUPS[slot],accountTap);
+    }
+    rv.setOnClickFillInIntent(R.id.all_account_row,accountTap);
+   }
    return rv;
   }
 
-  /** RemoteViews padding uses physical pixels: convert the requested dp to px.
-   * Reset every cell on each bind because launcher hosts may recycle row views.
-   * Only the highlighted countdown gets the extra room; column widths stay fixed.
-   */
-  private RemoteViews renderVillages(AllTimersTestData.Account a,long now){
-   RemoteViews rv=new RemoteViews(ctx.getPackageName(),R.layout.widget_all_timers_villages);
-   rv.setTextViewText(R.id.all_account_name,AppData.displayName(ctx,a.key));
-   NextTimerHighlight.Selection highlight=NextTimerHighlight.find(accounts,visible,now);
-   int[] rows={R.id.village_home_row,R.id.village_builder_row};
-   for(int v=0;v<2;v++)rv.setViewVisibility(rows[v],AllTimersWidgetSettings.villageVisible(visible,v)?View.VISIBLE:View.GONE);
-   String[] icons={"⚒","🧙","🐾","🤝","⚒","🧙","🕰","💎"};
-   String[] labels={"Builders","Research","Pets","Helpers","Builders","Research","Clock Tower","Gem Mine"};
-   int[] display={0,1,2,3,4,5,6,7};
-   // Keep the user's existing Home Village category order; helpers are the fourth cell.
-   String[] homeOrder=AllTimersWidgetSettings.order(ctx,widgetId);
-   for(int i=0;i<3;i++)display[i]=java.util.Arrays.asList(AllTimersWidgetSettings.CATEGORIES).indexOf(homeOrder[i]);
-   for(int slot=0;slot<8;slot++){
-    int i=display[slot];
-    int group=cellId(slot,"group"),icon=cellId(slot,"icon"),clock=cellId(slot,"clock"),idle=cellId(slot,"idle"),end=cellId(slot,"end");
-    rv.setViewVisibility(group,visible[i]?View.VISIBLE:View.GONE);
-    if(!visible[i])continue;
-    long finish=a.finishFor(i);boolean active=showCountdownFrame(finish,now);
-    int ready=a.readyFor(i);
-    rv.setTextViewText(icon,i==7?"💎":icons[i]+(ready>0?" "+ready+"✓":""));
-    rv.setContentDescription(group,i==7?(I18n.english(ctx)?"Gem Mine · estimated · tap to register collection":"Gem Mine · schatting · tik om ophalen te registreren"):labels[i]);
-    rv.setViewVisibility(clock,active?View.VISIBLE:View.GONE);
-    rv.setViewVisibility(idle,active?View.GONE:View.VISIBLE);
-    // Keep the second line reserved in every cell: missing/ready timers must not shift the icon or countdown down.
-    rv.setViewVisibility(end,active||(i==7&&a.gemCount>=0)?View.VISIBLE:View.INVISIBLE);
-    String status=!a.knownFor(i)?(i==7&&a.gemLevel>0?"Lv "+a.gemLevel+" · ?":"?"):
-     a.maxFor(i)&&ready==0?"✓ MAX":ready>0?(I18n.english(ctx)?"Ready":"Klaar"):"—";
-    rv.setTextViewText(idle,status);
-    rv.setTextColor(idle,ready>0||a.maxFor(i)?GREEN:LAVENDER);
-    if(active){
-     rv.setChronometer(clock,SystemClock.elapsedRealtime()+finish-now,null,true);
-     rv.setChronometerCountDown(clock,true);
-     rv.setTextViewText(end,i==7&&a.gemCount>=0?a.gemCount+"/"+a.gemCapacity:AllTimersTestData.compactEnd(ctx,finish,now));
-     rv.setTextColor(clock,a.boostedFor(i)?GREEN:GOLD);
-    }
-    if(i==7&&a.gemCount>=0&&!active)rv.setTextViewText(end,a.gemCount+"/"+a.gemCapacity);
-    setTimerOutline(rv,clock,active&&highlight!=null&&highlight.matches(a.key,AllTimersWidgetSettings.CATEGORIES[i],finish));
-    Intent tap=new Intent().putExtra("account",a.key);
-    if(i==7)tap.putExtra(GemMineActivity.ACCOUNT,a.key);
-    rv.setOnClickFillInIntent(group,tap);
+  private static final int[] BB_GROUPS={R.id.bb_slot_0_group,R.id.bb_slot_1_group,R.id.bb_slot_2_group,R.id.bb_slot_3_group};
+  private static final int[] BB_ICONS={R.id.bb_slot_0_icon,R.id.bb_slot_1_icon,R.id.bb_slot_2_icon,R.id.bb_slot_3_icon};
+  private static final int[] BB_CLOCKS={R.id.bb_slot_0_clock,R.id.bb_slot_1_clock,R.id.bb_slot_2_clock,R.id.bb_slot_3_clock};
+  private static final int[] BB_FRAMES={R.id.bb_slot_0_timer_frame,R.id.bb_slot_1_timer_frame,R.id.bb_slot_2_timer_frame,R.id.bb_slot_3_timer_frame};
+  private static final int[] BB_IDLES={R.id.bb_slot_0_idle,R.id.bb_slot_1_idle,R.id.bb_slot_2_idle,R.id.bb_slot_3_idle};
+  private static final int[] BB_ENDS={R.id.bb_slot_0_end,R.id.bb_slot_1_end,R.id.bb_slot_2_end,R.id.bb_slot_3_end};
+  private static final int[] BB_READY={R.id.bb_slot_0_ready,R.id.bb_slot_1_ready,R.id.bb_slot_2_ready,R.id.bb_slot_3_ready};
+  /** Same inline icon + countdown + finish time layout as Home Village. */
+  private void renderBuilderBaseSlot(RemoteViews rv,int slot,AllTimersTestData.Account a,long now,
+    NextTimerHighlight.Selection highlight,boolean wide){
+   int i=slot+4;
+   int group=BB_GROUPS[slot],clock=BB_CLOCKS[slot],idle=BB_IDLES[slot],end=BB_ENDS[slot],marker=BB_ICONS[slot];
+   rv.setViewVisibility(group,visible[i]?View.VISIBLE:View.GONE);
+   if(!visible[i])return;
+   String[] icons={"⚒","🧙","🕰","💎"};
+   String[] labels={"Builders","Research","Clock Tower","Gem Mine"};
+   long finish=a.finishFor(i);
+   int ready=a.readyFor(i);
+   boolean active=showCountdownFrame(finish,now),gem=i==7,known=a.knownFor(i);
+   boolean count=gem&&a.gemCount>=0;
+   rv.setTextViewText(marker,icons[slot]);
+   rv.setTextColor(marker,ICON);
+   rv.setContentDescription(group,gem?(I18n.english(ctx)?"Gem Mine · estimated · tap to register collection":"Gem Mine · schatting · tik om ophalen te registreren"):labels[slot]);
+   rv.setViewVisibility(BB_FRAMES[slot],active?View.VISIBLE:View.GONE);
+   rv.setViewVisibility(clock,active?View.VISIBLE:View.GONE);
+   rv.setViewVisibility(idle,active?View.GONE:View.VISIBLE);
+   rv.setViewVisibility(end,active?View.VISIBLE:View.GONE);
+   boolean badge=active&&(count||(!gem&&ready>0));
+   rv.setViewVisibility(BB_READY[slot],badge?View.VISIBLE:View.GONE);
+   rv.setTextViewText(BB_READY[slot],count?a.gemCount+"/"+a.gemCapacity:ready+"✓");
+   rv.setTextColor(BB_READY[slot],count?LAVENDER:GREEN);
+   String status=!known?(gem&&a.gemLevel>0?"Lv "+a.gemLevel+" · ?":"?"):
+    count?a.gemCount+"/"+a.gemCapacity:
+     compactIdleLabel(a.maxFor(i)&&ready==0,ready>0,I18n.english(ctx));
+   rv.setTextViewText(idle,status);
+   rv.setTextColor(idle,a.maxFor(i)?GREEN:ready>0?GOLD:LAVENDER);
+   if(active){
+    rv.setChronometer(clock,SystemClock.elapsedRealtime()+finish-now,null,true);
+    rv.setChronometerCountDown(clock,true);
+    rv.setTextViewText(end,wide?AllTimersTestData.endTime(ctx,finish,now):AllTimersTestData.compactEnd(ctx,finish,now));
+    rv.setTextColor(clock,a.boostedFor(i)?GREEN:GOLD);
+    rv.setTextColor(end,a.boostedFor(i)?GREEN:LAVENDER);
    }
-   rv.setOnClickFillInIntent(R.id.all_account_row,new Intent().putExtra("account",a.key));
-   return rv;
-  }
-  private int cellId(int slot,String part){
-   switch(part){
-    case "group":return new int[]{R.id.village_slot_0_group,R.id.village_slot_1_group,R.id.village_slot_2_group,R.id.village_slot_3_group,R.id.village_slot_4_group,R.id.village_slot_5_group,R.id.village_slot_6_group,R.id.village_slot_7_group}[slot];
-    case "icon":return new int[]{R.id.village_slot_0_icon,R.id.village_slot_1_icon,R.id.village_slot_2_icon,R.id.village_slot_3_icon,R.id.village_slot_4_icon,R.id.village_slot_5_icon,R.id.village_slot_6_icon,R.id.village_slot_7_icon}[slot];
-    case "clock":return new int[]{R.id.village_slot_0_clock,R.id.village_slot_1_clock,R.id.village_slot_2_clock,R.id.village_slot_3_clock,R.id.village_slot_4_clock,R.id.village_slot_5_clock,R.id.village_slot_6_clock,R.id.village_slot_7_clock}[slot];
-    case "idle":return new int[]{R.id.village_slot_0_idle,R.id.village_slot_1_idle,R.id.village_slot_2_idle,R.id.village_slot_3_idle,R.id.village_slot_4_idle,R.id.village_slot_5_idle,R.id.village_slot_6_idle,R.id.village_slot_7_idle}[slot];
-    case "end":return new int[]{R.id.village_slot_0_end,R.id.village_slot_1_end,R.id.village_slot_2_end,R.id.village_slot_3_end,R.id.village_slot_4_end,R.id.village_slot_5_end,R.id.village_slot_6_end,R.id.village_slot_7_end}[slot];
-    default:throw new IllegalArgumentException(part);
-   }
+   setTimerOutline(rv,clock,active&&highlight!=null&&highlight.matches(a.key,AllTimersWidgetSettings.CATEGORIES[i],finish));
+   Intent tap=new Intent().putExtra("account",a.key);
+   if(gem)tap.putExtra(GemMineActivity.ACCOUNT,a.key);
+   rv.setOnClickFillInIntent(group,tap);
   }
   private int dp(int dip){
    return Math.round(dip*ctx.getResources().getDisplayMetrics().density);
@@ -224,7 +232,7 @@ public final class AllTimersTestService extends RemoteViewsService {
     active&&boosted?GREEN:LAVENDER);
   }
   @Override public RemoteViews getLoadingView(){return null;}
-  @Override public int getViewTypeCount(){return 5;}
+  @Override public int getViewTypeCount(){return 8;}
   @Override public long getItemId(int position){
    return position<0||position>=accounts.size()?position:
     ("account:"+accounts.get(position).key).hashCode();

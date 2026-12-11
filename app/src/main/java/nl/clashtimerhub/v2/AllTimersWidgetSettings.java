@@ -32,6 +32,24 @@ final class AllTimersWidgetSettings {
   return villageVisible(visible,1)||!visible[0]||!visible[1]||!visible[2]||!visible[3];
  }
  static boolean selected(boolean[] visible,int i){return i<visible.length&&visible[i];}
+ /** Wide widgets get one four-column Builder Base line. Narrow widgets keep
+  * the original responsive Home Village layout and use two readable pairs. */
+ static boolean builderBaseRowVisible(boolean[] visible,boolean wide,int row){
+  if(wide)return row==0&&villageVisible(visible,1);
+  int from=4+row*2;
+  for(int i=from;i<from+2;i++)if(selected(visible,i))return true;
+  return false;
+ }
+ static int accountRowDp(boolean[] visible,int mode,boolean twoLines){
+  int homeDp=twoLines?49:mode==2?31:mode==1?49:71;
+  if(!unified(visible))return homeDp;
+  boolean home=villageVisible(visible,0),wide=mode==2&&!twoLines;
+  int height=home?homeDp:22; // Original row incl. its margin/divider, or name + divider.
+  int bbDp=wide?29:twoLines||mode==1?24:22;
+  if(builderBaseRowVisible(visible,wide,0))height+=bbDp;
+  if(!wide&&builderBaseRowVisible(visible,false,1))height+=bbDp;
+  return height;
+ }
  static int actionableCount(AllTimersTestData.Account a,boolean[] visible){
   int count=0;
   for(int i=0;i<CATEGORIES.length;i++)if(selected(visible,i))count+=a.readyFor(i);

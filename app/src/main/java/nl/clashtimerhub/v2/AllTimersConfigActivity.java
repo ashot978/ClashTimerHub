@@ -113,8 +113,8 @@ public final class AllTimersConfigActivity extends Activity {
   sorter.setSelection(AllTimersWidgetSettings.sort(this,widgetId));
   content.addView(sorter,new LinearLayout.LayoutParams(-1,dp(50)));
   heading(content,tr("Weergave per account","Account row layout"),
-   tr("Voor de volledige Home Village-weergave. Bij andere categoriecombinaties kiest de widget automatisch één rij per dorp; vergroot de widget op je startscherm indien nodig.",
-      "For the full Home Village view. Other category combinations use one row per village; resize the widget on your home screen if needed."));
+   tr("De Home Village-weergave blijft gelijk. Builder Base komt eronder; op smallere widgets worden de timers verdeeld over twee regels.",
+      "The Home Village layout stays unchanged. Builder Base appears directly below it; on narrower widgets the timers use two lines."));
   rowLines=new Spinner(this);
   rowLines.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,
    english?new String[]{"1 line per account","2 lines per account"}:

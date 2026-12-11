@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/all_combined_row" android:layout_width="match_parent" android:layout_height="wrap_content"
+ android:orientation="vertical" android:background="@drawable/widget_row_background">
+ <!-- Reuse the original Home Village row without changing its layout or spacing. -->
+ <include layout="@layout/widget_all_timers_account_compact"/>
+ <TextView android:id="@+id/bb_only_name" android:layout_width="match_parent" android:layout_height="21dp"
+  android:gravity="center_vertical" android:paddingLeft="4dp" android:textColor="#FFFFFF"
+  android:textSize="10sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end"
+  android:visibility="gone"/>
+ <LinearLayout android:id="@+id/bb_row_0" android:layout_width="match_parent" android:layout_height="24dp" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false" android:paddingLeft="4dp" android:paddingRight="4dp">
+<LinearLayout android:id="@+id/bb_slot_0_group" android:layout_width="0dp" android:layout_weight="1"
+  android:layout_height="match_parent" android:orientation="horizontal"
+  android:gravity="center_vertical" android:baselineAligned="false"
+  android:paddingLeft="2dp" android:paddingRight="5dp">
+  <TextView android:id="@+id/bb_slot_0_icon" android:layout_width="13dp"
+   android:layout_height="match_parent" android:gravity="center_vertical"
+   android:text="🧙" android:textColor="#D6BCEA" android:textSize="9sp"
+   android:includeFontPadding="false"/>
+  <TextView android:id="@+id/bb_slot_0_ready" android:layout_width="26dp"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="1✓" android:textColor="#8BE3AD" android:textSize="9sp"
+   android:singleLine="true" android:visibility="gone"
+   android:includeFontPadding="false"/>
+  <FrameLayout android:id="@+id/bb_slot_0_timer_frame" android:layout_width="55dp" android:layout_height="match_parent">
+  <Chronometer android:id="@+id/bb_slot_0_clock" android:layout_width="wrap_content"
+   android:layout_height="wrap_content" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingTop="1dp" android:paddingBottom="1dp"
+   android:text="03:12:15" android:textColor="#FFD783" android:textSize="9sp"
+   android:singleLine="true" android:includeFontPadding="false"/>
+ </FrameLayout>
+  <TextView android:id="@+id/bb_slot_0_idle" android:layout_width="wrap_content"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="—" android:textColor="#CBB5D9" android:textSize="9sp"
+   android:singleLine="true" android:visibility="gone"
+   android:includeFontPadding="false"/>
+  <TextView android:id="@+id/bb_slot_0_end" android:layout_width="0dp"
+   android:layout_weight="1" android:layout_height="match_parent"
+   android:gravity="left|center_vertical" android:layout_marginLeft="2dp"
+   android:text="Mrg 07:29" android:textColor="#CBB5D9"
+   android:textSize="9sp" android:includeFontPadding="false"
+   android:singleLine="true" android:ellipsize="end"/>
+ </LinearLayout>
+<LinearLayout android:id="@+id/bb_slot_1_group" android:layout_width="0dp" android:layout_weight="1"
+  android:layout_height="match_parent" android:orientation="horizontal"
+  android:gravity="center_vertical" android:baselineAligned="false"
+  android:paddingLeft="9dp" android:paddingRight="5dp">
+  <TextView android:id="@+id/bb_slot_1_icon" android:layout_width="13dp"
+   android:layout_height="match_parent" android:gravity="center_vertical"
+   android:text="🧙" android:textColor="#D6BCEA" android:textSize="9sp"
+   android:includeFontPadding="false"/>
+  <TextView android:id="@+id/bb_slot_1_ready" android:layout_width="26dp"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="1✓" android:textColor="#8BE3AD" android:textSize="9sp"
+   android:singleLine="true" android:visibility="gone"
+   android:includeFontPadding="false"/>
+  <FrameLayout android:id="@+id/bb_slot_1_timer_frame" android:layout_width="55dp" android:layout_height="match_parent">
+  <Chronometer android:id="@+id/bb_slot_1_clock" android:layout_width="wrap_content"
+   android:layout_height="wrap_content" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingTop="1dp" android:paddingBottom="1dp"
+   android:text="03:12:15" android:textColor="#FFD783" android:textSize="9sp"
+   android:singleLine="true" android:includeFontPadding="false"/>
+ </FrameLayout>
+  <TextView android:id="@+id/bb_slot_1_idle" android:layout_width="wrap_content"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="—" android:textColor="#CBB5D9" android:textSize="9sp"
+   android:singleLine="true" android:visibility="gone"
+   android:includeFontPadding="false"/>
+  <TextView android:id="@+id/bb_slot_1_end" android:layout_width="0dp"
+   android:layout_weight="1" android:layout_height="match_parent"
+   android:gravity="left|center_vertical" android:layout_marginLeft="2dp"
+   android:text="Mrg 07:29" android:textColor="#CBB5D9"
+   android:textSize="9sp" android:includeFontPadding="false"
+   android:singleLine="true" android:ellipsize="end"/>
+ </LinearLayout>
+ </LinearLayout>
+ <LinearLayout android:id="@+id/bb_row_1" android:layout_width="match_parent" android:layout_height="24dp" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false" android:paddingLeft="4dp" android:paddingRight="4dp">
+<LinearLayout android:id="@+id/bb_slot_2_group" android:layout_width="0dp" android:layout_weight="1"
+  android:layout_height="match_parent" android:orientation="horizontal"
+  android:gravity="center_vertical" android:baselineAligned="false"
+  android:paddingLeft="2dp" android:paddingRight="5dp">
+  <TextView android:id="@+id/bb_slot_2_icon" android:layout_width="13dp"
+   android:layout_height="match_parent" android:gravity="center_vertical"
+   android:text="🧙" android:textColor="#D6BCEA" android:textSize="9sp"
+   android:includeFontPadding="false"/>
+  <TextView android:id="@+id/bb_slot_2_ready" android:layout_width="26dp"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="1✓" android:textColor="#8BE3AD" android:textSize="9sp"
+   android:singleLine="true" android:visibility="gone"
+   android:includeFontPadding="false"/>
+  <FrameLayout android:id="@+id/bb_slot_2_timer_frame" android:layout_width="55dp" android:layout_height="match_parent">
+  <Chronometer android:id="@+id/bb_slot_2_clock" android:layout_width="wrap_content"
+   android:layout_height="wrap_content" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingTop="1dp" android:paddingBottom="1dp"
+   android:text="03:12:15" android:textColor="#FFD783" android:textSize="9sp"
+   android:singleLine="true" android:includeFontPadding="false"/>
+ </FrameLayout>
+  <TextView android:id="@+id/bb_slot_2_idle" android:layout_width="wrap_content"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="—" android:textColor="#CBB5D9" android:textSize="9sp"
+   android:singleLine="true" android:visibility="gone"
+   android:includeFontPadding="false"/>
+  <TextView android:id="@+id/bb_slot_2_end" android:layout_width="0dp"
+   android:layout_weight="1" android:layout_height="match_parent"
+   android:gravity="left|center_vertical" android:layout_marginLeft="2dp"
+   android:text="Mrg 07:29" android:textColor="#CBB5D9"
+   android:textSize="9sp" android:includeFontPadding="false"
+   android:singleLine="true" android:ellipsize="end"/>
+ </LinearLayout>
+<LinearLayout android:id="@+id/bb_slot_3_group" android:layout_width="0dp" android:layout_weight="1"
+  android:layout_height="match_parent" android:orientation="horizontal"
+  android:gravity="center_vertical" android:baselineAligned="false"
+  android:paddingLeft="9dp" android:paddingRight="5dp">
+  <TextView android:id="@+id/bb_slot_3_icon" android:layout_width="13dp"
+   android:layout_height="match_parent" android:gravity="center_vertical"
+   android:text="🧙" android:textColor="#D6BCEA" android:textSize="9sp"
+   android:includeFontPadding="false"/>
+  <TextView android:id="@+id/bb_slot_3_ready" android:layout_width="26dp"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="1✓" android:textColor="#8BE3AD" android:textSize="9sp"
+   android:singleLine="true" android:visibility="gone"
+   android:includeFontPadding="false"/>
+  <FrameLayout android:id="@+id/bb_slot_3_timer_frame" android:layout_width="55dp" android:layout_height="match_parent">
+  <Chronometer android:id="@+id/bb_slot_3_clock" android:layout_width="wrap_content"
+   android:layout_height="wrap_content" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:paddingStart="2dp" android:paddingEnd="2dp" android:paddingTop="1dp" android:paddingBottom="1dp"
+   android:text="03:12:15" android:textColor="#FFD783" android:textSize="9sp"
+   android:singleLine="true" android:includeFontPadding="false"/>
+ </FrameLayout>
+  <TextView android:id="@+id/bb_slot_3_idle" android:layout_width="wrap_content"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="—" android:textColor="#CBB5D9" android:textSize="9sp"
+   android:singleLine="true" android:visibility="gone"
+   android:includeFontPadding="false"/>
+  <TextView android:id="@+id/bb_slot_3_end" android:layout_width="0dp"
+   android:layout_weight="1" android:layout_height="match_parent"
+   android:gravity="left|center_vertical" android:layout_marginLeft="2dp"
+   android:text="Mrg 07:29" android:textColor="#CBB5D9"
+   android:textSize="9sp" android:includeFontPadding="false"
+   android:singleLine="true" android:ellipsize="end"/>
+ </LinearLayout>
+ </LinearLayout>
+</LinearLayout>

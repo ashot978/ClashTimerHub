@@ -13,7 +13,8 @@ import android.widget.*;
 /** User-controlled one-tap clipboard overlay. Never opens the main activity. */
 public final class FloatingSyncService extends Service {
  private WindowManager manager;
- private View bubble;
+ private View bubble,gemBubble;
+ private WindowManager.LayoutParams gemParams;
  private WindowManager.LayoutParams params;
  private static final int CHANNEL_ID=11;
  private View dropTarget;
@@ -89,6 +90,7 @@ public final class FloatingSyncService extends Service {
        params.x=Math.max(0,Math.min(metrics.widthPixels-params.width,originalX+dx));
        params.y=Math.max(0,Math.min(metrics.heightPixels-params.height,originalY+dy));
        if(manager!=null)manager.updateViewLayout(v,params);
+       positionGemBubble();
        highlightDropTarget();
       }
       return true;
@@ -109,12 +111,60 @@ public final class FloatingSyncService extends Service {
    }
   });
   bubble=view;manager.addView(bubble,params);
+  addGemBubble();
   view.getViewTreeObserver().addOnWindowFocusChangeListener(focused->{
    if(focused&&syncReading)scheduleRead();
   });
   AppData.prefs(this).edit().putBoolean("floatingEnabled",true).apply();
   WidgetV7.updateAll(this);
   AllTimersTestWidget.updateSyncStatus(this);
+ }
+ /** An independent collection shortcut, shown alongside Sync while the
+  * existing overlay is enabled. Moving Sync moves both shortcuts together. */
+ private void addGemBubble(){
+  if(manager==null||params==null)return;
+  TextView gem=new TextView(this);
+  gem.setText("💎");gem.setTextSize(23);gem.setTextColor(Color.WHITE);gem.setGravity(Gravity.CENTER);
+  gem.setContentDescription(I18n.english(this)?"Gem Mine · register collection":"Gem Mine · ophalen registreren");
+  GradientDrawable bg=new GradientDrawable();bg.setColor(0xff6840a0);bg.setCornerRadius(100);
+  gem.setBackground(bg);gem.setAlpha(.88f);
+  gemParams=new WindowManager.LayoutParams(params.width,params.height,params.type,
+   WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|
+   WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+  gemParams.gravity=Gravity.TOP|Gravity.START;
+  updateGemPosition();
+  gem.setOnClickListener(v->{
+   if(shuttingDown||syncReading)return;
+   cancelTap();
+   try{
+    Intent collect=new Intent(this,GemMineActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    startActivity(collect);
+   }catch(RuntimeException error){
+    android.util.Log.w("ClashTimerHub","Gem Mine overlay could not open",error);
+    Toast.makeText(this,I18n.english(this)?"Open Gem Mine from the widget.":"Open Gem Mine via de widget.",Toast.LENGTH_SHORT).show();
+   }
+  });
+  try{manager.addView(gem,gemParams);gemBubble=gem;}
+  catch(RuntimeException error){gemParams=null;android.util.Log.w("ClashTimerHub","Gem Mine overlay unavailable",error);}
+ }
+ private void updateGemPosition(){
+  if(gemParams==null||params==null)return;
+  android.util.DisplayMetrics m=getResources().getDisplayMetrics();
+  int gap=dp(6),right=params.x+params.width+gap,left=params.x-gemParams.width-gap;
+  gemParams.y=params.y;
+  if(right+gemParams.width<=m.widthPixels)gemParams.x=right;
+  else if(left>=0)gemParams.x=left;
+  else{
+   gemParams.x=params.x;
+   int below=params.y+params.height+gap;
+   gemParams.y=below+gemParams.height<=m.heightPixels?below:Math.max(0,params.y-gemParams.height-gap);
+  }
+ }
+ private void positionGemBubble(){
+  if(manager==null||gemBubble==null||gemParams==null)return;
+  updateGemPosition();
+  try{manager.updateViewLayout(gemBubble,gemParams);}
+  catch(RuntimeException error){android.util.Log.w("ClashTimerHub","Gem Mine overlay position unavailable",error);}
  }
  private void handleTap(){
   long now=SystemClock.uptimeMillis();
@@ -374,6 +424,10 @@ public final class FloatingSyncService extends Service {
   if(manager!=null&&bubble!=null){
    try{manager.removeView(bubble);}catch(RuntimeException ignored){}
   }
+  if(manager!=null&&gemBubble!=null){
+   try{manager.removeView(gemBubble);}catch(RuntimeException ignored){}
+  }
+  gemBubble=null;gemParams=null;
   // Do not overwrite the latest requested state: a rapid OFF -> ON may
   // have already started a replacement service while this one is stopping.
   WidgetV7.updateAll(this);
