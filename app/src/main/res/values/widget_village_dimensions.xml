@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared by both village rows and the widget list height calculation. -->
+    <dimen name="widget_village_row_height">32dp</dimen>
+</resources>

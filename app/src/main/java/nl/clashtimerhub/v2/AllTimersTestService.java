@@ -134,7 +134,8 @@ public final class AllTimersTestService extends RemoteViewsService {
     rv.setContentDescription(group,i==7?(I18n.english(ctx)?"Gem Mine · estimated · tap to register collection":"Gem Mine · schatting · tik om ophalen te registreren"):labels[i]);
     rv.setViewVisibility(clock,active?View.VISIBLE:View.GONE);
     rv.setViewVisibility(idle,active?View.GONE:View.VISIBLE);
-    rv.setViewVisibility(end,active||(i==7&&a.gemCount>=0)?View.VISIBLE:View.GONE);
+    // Keep the second line reserved in every cell: missing/ready timers must not shift the icon or countdown down.
+    rv.setViewVisibility(end,active||(i==7&&a.gemCount>=0)?View.VISIBLE:View.INVISIBLE);
     String status=!a.knownFor(i)?(i==7&&a.gemLevel>0?"Lv "+a.gemLevel+" · ?":"?"):
      a.maxFor(i)&&ready==0?"✓ MAX":ready>0?(I18n.english(ctx)?"Ready":"Klaar"):"—";
     rv.setTextViewText(idle,status);
