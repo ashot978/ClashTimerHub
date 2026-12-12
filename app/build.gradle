@@ -43,7 +43,7 @@ android { namespace 'nl.clashtimerhub.v2'; compileSdk 36
    buildConfigField 'boolean', 'GITHUB_UPDATES', 'false'
    buildConfigField 'boolean', 'MONETIZATION_TEST_PURCHASES', testPurchases.toString()
    targetSdk 36
-   versionName '1.1.0-rc.1'
+   versionName '1.1.0'
    if (playVersion.isPresent()) versionCode playVersion.get().toInteger()
    if (playKeystore) signingConfig signingConfigs.playUpload
   }

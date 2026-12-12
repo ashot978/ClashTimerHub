@@ -1,0 +1,144 @@
+<en-US>
+• Added Builder Base builders, research and Clock Tower timers.
+• Estimated Gem Mine timers with boost tracking and a floating collection shortcut.
+• Unified widget with selectable categories, aligned builder counts and village-specific sorting.
+• Independent MAX settings and notifications per category.
+• Extended backups and account details for Builder Base.
+• Fixed floating button order and added installed app version display.
+</en-US>
+<nl-NL>
+• Builder Base-bouwers, onderzoek en Clock Tower-timers toegevoegd.
+• Geschatte Gem Mine-timers met boostregistratie en zwevende ophaalknop.
+• Gecombineerde widget met vrije categoriekeuze, uitgelijnde bouwersaantallen en sortering per dorp.
+• Afzonderlijke MAX-instellingen en meldingen per categorie.
+• Back-ups en accountdetails uitgebreid voor Builder Base.
+• Vaste volgorde van zwevende knoppen en zichtbare appversie.
+</nl-NL>
+<de-DE>
+• Bauarbeiter-, Forschungs- und Uhrturm-Timer der Bauarbeiterbasis.
+• Geschätzte Edelsteinminen-Timer mit Boost-Erfassung und schwebender Sammelschaltfläche.
+• Gemeinsames Widget mit Kategorieauswahl, einheitlichen Bauarbeiterzahlen und Sortierung nach Dorf.
+• Separate MAX-Einstellungen und Meldungen je Kategorie.
+• Erweiterte Sicherungen und Kontodetails.
+• Feste Reihenfolge schwebender Schaltflächen und Anzeige der App-Version.
+</de-DE>
+<fr-FR>
+• Minuteurs des ouvriers, recherches et tour de l'horloge de la base des ouvriers.
+• Mine de gemmes : estimation avec boosts et raccourci flottant de collecte.
+• Widget unifié : catégories au choix, compteurs alignés et tri par village.
+• Réglages MAX et notifications par catégorie.
+• Sauvegardes et détails de compte enrichis.
+• Ordre fixe des boutons flottants et affichage de la version.
+</fr-FR>
+<es-ES>
+• Temporizadores de constructores, investigación y torre del reloj de la base del constructor.
+• Estimación de la mina de gemas con impulsos y acceso flotante de recogida.
+• Widget unificado con categorías seleccionables, contadores alineados y orden por aldea.
+• Ajustes MAX y notificaciones por categoría.
+• Copias de seguridad y detalles ampliados.
+• Orden fijo de botones flotantes y versión visible.
+</es-ES>
+<it-IT>
+• Timer di costruttori, ricerca e torre dell'orologio della base del costruttore.
+• Stima della miniera di gemme con potenziamenti e pulsante mobile di raccolta.
+• Widget unificato con categorie selezionabili, contatori allineati e ordine per villaggio.
+• Impostazioni MAX e notifiche per categoria.
+• Backup e dettagli account ampliati.
+• Ordine fisso dei pulsanti mobili e versione visibile.
+</it-IT>
+<pt-BR>
+• Temporizadores de construtores, pesquisa e torre do relógio da base do construtor.
+• Estimativa da mina de gemas com acelerações e atalho flutuante de coleta.
+• Widget unificado com categorias selecionáveis, contadores alinhados e ordenação por vila.
+• Configurações MAX e notificações por categoria.
+• Backups e detalhes de conta ampliados.
+• Ordem fixa dos botões flutuantes e versão visível.
+</pt-BR>
+<pt-PT>
+• Temporizadores de construtores, investigação e torre do relógio da base do construtor.
+• Estimativa da mina de gemas com acelerações e atalho flutuante de recolha.
+• Widget unificado com categorias selecionáveis, contadores alinhados e ordenação por aldeia.
+• Definições MAX e notificações por categoria.
+• Cópias de segurança e detalhes ampliados.
+• Ordem fixa dos botões flutuantes e versão visível.
+</pt-PT>
+<pl-PL>
+• Liczniki budowniczych, badań i wieży zegarowej bazy budowniczego.
+• Szacowany licznik kopalni klejnotów z przyspieszeniami i pływającym skrótem odbioru.
+• Wspólny widżet z wyborem kategorii, wyrównanymi licznikami i sortowaniem według wioski.
+• Osobne ustawienia MAX i powiadomienia dla kategorii.
+• Rozszerzone kopie zapasowe i szczegóły konta.
+• Stała kolejność przycisków i widoczna wersja aplikacji.
+</pl-PL>
+<tr-TR>
+• İnşaatçı Üssü inşaatçı, araştırma ve Saat Kulesi sayaçları.
+• Hızlandırma takibi ve kayan toplama kısayolu ile tahmini Mücevher Madeni sayacı.
+• Kategori seçimi, hizalı inşaatçı sayıları ve köye göre sıralama içeren birleşik widget.
+• Kategoriye göre MAX ayarları ve bildirimler.
+• Genişletilmiş yedekleme ve hesap ayrıntıları.
+• Sabit kayan düğme sırası ve uygulama sürümü gösterimi.
+</tr-TR>
+<ja-JP>
+• 大工の拠点の大工、研究、時計塔のタイマーを追加。
+• ブースト履歴を考慮したエメラルド鉱山の推定タイマーと回収用フローティングボタン。
+• カテゴリ選択、大工数の統一表示、村ごとの並べ替えに対応した統合ウィジェット。
+• カテゴリ別のMAX設定と通知。
+• 大工の拠点に対応したバックアップとアカウント詳細。
+• フローティングボタンの順序を固定し、アプリバージョンを表示。
+</ja-JP>
+<ko-KR>
+• 장인 기지의 장인, 연구 및 시계탑 타이머 추가.
+• 부스트를 반영한 보석 광산 예상 타이머와 플로팅 수집 바로가기.
+• 카테고리 선택, 장인 수 정렬 및 마을별 정렬을 지원하는 통합 위젯.
+• 카테고리별 MAX 설정 및 알림.
+• 장인 기지 백업 및 계정 상세 정보 확장.
+• 플로팅 버튼 순서 고정 및 앱 버전 표시.
+</ko-KR>
+<zh-CN>
+• 新增建筑大师基地的建筑工人、研究和时光钟楼计时器。
+• 宝石矿井预计计时器，支持加速记录及悬浮收集快捷按钮。
+• 统一小组件，支持类别选择、建筑工人数量对齐和按村庄排序。
+• 按类别独立设置满级状态及通知。
+• 扩展建筑大师基地的备份与账号详情。
+• 固定悬浮按钮顺序并显示实际应用版本。
+</zh-CN>
+<hi-IN>
+• बिल्डर बेस के बिल्डर्स, रिसर्च और क्लॉक टावर टाइमर।
+• बूस्ट ट्रैकिंग और फ्लोटिंग कलेक्शन शॉर्टकट के साथ अनुमानित जेम माइन टाइमर।
+• श्रेणी चयन, बिल्डर काउंट और गांव के अनुसार सॉर्टिंग वाला एकीकृत विजेट।
+• श्रेणी के अनुसार MAX सेटिंग और सूचनाएं।
+• बिल्डर बेस के बैकअप और खाता विवरण का विस्तार।
+• फ्लोटिंग बटन का निश्चित क्रम और ऐप वर्ज़न का प्रदर्शन।
+</hi-IN>
+<sv-SE>
+• Timer för byggare, forskning och klocktorn i byggarbasen.
+• Uppskattade ädelstensgruvetider med boostspårning och flytande insamlingsknapp.
+• Gemensam widget med valbara kategorier, enhetliga byggarantal och sortering per by.
+• Separata MAX-inställningar och aviseringar per kategori.
+• Utökade säkerhetskopior och kontodetaljer.
+• Fast ordning på flytande knappar och synlig appversion.
+</sv-SE>
+<da-DK>
+• Timere til byggere, forskning og klokketårn i byggerbasen.
+• Estimerede ædelstensminetimere med boosthistorik og flydende indsamlingsknap.
+• Samlet widget med valgbare kategorier, ensartede byggerantal og sortering efter landsby.
+• Separate MAX-indstillinger og notifikationer per kategori.
+• Udvidede sikkerhedskopier og kontodetaljer.
+• Fast rækkefølge af flydende knapper og synlig appversion.
+</da-DK>
+<fi-FI>
+• Rakentajatukikohdan rakentaja-, tutkimus- ja kellotorniajastimet.
+• Arvioidut jalokivikaivosajastimet, tehostushistoria ja kelluva keräyspainike.
+• Yhteinen widget, jossa luokkavalinnat, yhtenäiset rakentajamäärät ja kyläkohtainen lajittelu.
+• Luokkakohtaiset MAX-asetukset ja ilmoitukset.
+• Laajennetut varmuuskopiot ja tilitiedot.
+• Kelluvien painikkeiden kiinteä järjestys ja näkyvä sovellusversio.
+</fi-FI>
+<cs-CZ>
+• Časovače stavitelů, výzkumu a hodinové věže v základně stavitelů.
+• Odhad času dolu na drahokamy s historií zrychlení a plovoucí zkratkou pro sběr.
+• Společný widget s výběrem kategorií, sjednocenými počty stavitelů a řazením podle vesnic.
+• Samostatná nastavení MAX a oznámení pro kategorie.
+• Rozšířené zálohy a detaily účtů.
+• Pevné pořadí plovoucích tlačítek a zobrazení verze aplikace.
+</cs-CZ>
