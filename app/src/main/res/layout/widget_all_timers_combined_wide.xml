@@ -8,13 +8,15 @@
   android:gravity="center_vertical" android:paddingLeft="4dp" android:textColor="#FFFFFF"
   android:textSize="10sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end"
   android:visibility="gone"/>
- <!-- Fixed blank name/count cells, Clock Tower below Helpers, then the exact
+ <!-- Blank name cell, aligned builder count, Clock Tower below Helpers, then the exact
       three weighted columns used by Home Village. Hidden categories keep their space. -->
  <LinearLayout android:id="@+id/bb_row_0" android:layout_width="match_parent" android:layout_height="20dp"
   android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false"
   android:paddingLeft="@dimen/all_timers_wide_outer_padding" android:paddingRight="@dimen/all_timers_wide_outer_padding">
   <TextView android:layout_width="@dimen/all_timers_wide_name_width" android:layout_height="match_parent" android:visibility="invisible"/>
-  <TextView android:layout_width="@dimen/all_timers_wide_builder_count_width" android:layout_height="match_parent" android:visibility="invisible"/>
+  <TextView android:id="@+id/bb_builder_count" android:layout_width="@dimen/all_timers_wide_builder_count_width"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="0✓ 2⚒" android:textColor="#8BE3AD" android:textSize="9sp" android:singleLine="true"/>
 <LinearLayout android:id="@+id/bb_slot_0_group" android:layout_width="@dimen/all_timers_wide_helper_width"
   android:layout_height="match_parent" android:orientation="horizontal"
   android:gravity="center_vertical" android:baselineAligned="false"

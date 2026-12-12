@@ -35,6 +35,12 @@ public final class AllTimersTestService extends RemoteViewsService {
  static String gemIdleLabel(boolean known,boolean full,boolean english){
   return !known?"?":full?(english?"Full":"Vol"):"—";
  }
+ /** Same completion/active count format for both villages. */
+ static String builderCountLabel(int ready,int active){return ready+"✓ "+active+"⚒";}
+ /** Only research has an inline mixed-completion badge. Builder counts live in their own field. */
+ static boolean showBuilderBaseReadyBadge(int category,int ready,long finish,long now){
+  return category==5&&ready>0&&showCountdownFrame(finish,now);
+ }
  @Override public RemoteViewsFactory onGetViewFactory(Intent intent){
   int id=intent==null?AppWidgetManager.INVALID_APPWIDGET_ID:
    intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);
@@ -94,8 +100,19 @@ public final class AllTimersTestService extends RemoteViewsService {
    if(combined){
     rv.setViewVisibility(R.id.all_account_row,home?View.VISIBLE:View.GONE);
     rv.setInt(R.id.all_account_row,"setBackgroundResource",0);
-    rv.setViewVisibility(R.id.bb_only_name,home?View.GONE:View.VISIBLE);
-    rv.setTextViewText(R.id.bb_only_name,AppData.displayName(ctx,a.key));
+    if(pairedWide){
+     rv.setViewVisibility(R.id.bb_only_name,View.GONE);
+    }else{
+     // Compact/narrow layouts need a header for the count; BB-only widgets
+     // reuse their existing account-name row rather than adding another row.
+     rv.setViewVisibility(R.id.bb_header,!home||visible[4]?View.VISIBLE:View.GONE);
+     rv.setTextViewText(R.id.bb_only_name,home?"Builder Base":AppData.displayName(ctx,a.key));
+     rv.setViewVisibility(R.id.bb_only_name,View.VISIBLE);
+    }
+    rv.setTextViewText(R.id.bb_builder_count,builderCountLabel(a.bbBuilderReady,a.bbBuilders));
+    rv.setViewVisibility(R.id.bb_builder_count,visible[4]?View.VISIBLE:pairedWide?View.INVISIBLE:View.GONE);
+    rv.setContentDescription(R.id.bb_builder_count,"Builder Base · "+builderCountLabel(a.bbBuilderReady,a.bbBuilders));
+    rv.setOnClickFillInIntent(R.id.bb_builder_count,accountTap);
     rv.setOnClickFillInIntent(R.id.all_combined_row,accountTap);
     rv.setOnClickFillInIntent(R.id.bb_only_name,accountTap);
     rv.setViewVisibility(R.id.bb_row_0,AllTimersWidgetSettings.builderBaseRowVisible(visible,wide,0)?View.VISIBLE:View.GONE);
@@ -108,7 +125,7 @@ public final class AllTimersTestService extends RemoteViewsService {
    if(home){
     // Use the existing Home Village layout, renderer, order, helper summary and builder count.
     rv.setTextViewText(R.id.all_account_name,AppData.displayName(ctx,a.key));
-    rv.setTextViewText(R.id.all_account_builders,a.ready+"✓ "+a.builders+"⚒");
+    rv.setTextViewText(R.id.all_account_builders,builderCountLabel(a.ready,a.builders));
     rv.setViewVisibility(R.id.all_account_builders,visible[0]?View.VISIBLE:pairedWide?View.INVISIBLE:View.GONE);
     boolean helpers=visible[3];
     rv.setTextViewText(R.id.all_account_helpers,helpers&&!a.helpers.isEmpty()?a.helpers:"");
@@ -153,7 +170,7 @@ public final class AllTimersTestService extends RemoteViewsService {
    rv.setViewVisibility(idle,active?View.GONE:View.VISIBLE);
    rv.setViewVisibility(end,active?View.VISIBLE:View.GONE);
    // Gem Mine shows only its icon, countdown and end time; no count/capacity badge.
-   boolean badge=active&&!gem&&ready>0;
+   boolean badge=showBuilderBaseReadyBadge(i,ready,finish,now);
    rv.setViewVisibility(BB_READY[slot],badge?View.VISIBLE:View.GONE);
    rv.setTextViewText(BB_READY[slot],gem?"":ready+"✓");
    rv.setTextColor(BB_READY[slot],GREEN);

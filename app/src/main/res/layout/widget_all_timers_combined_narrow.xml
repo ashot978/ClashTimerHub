@@ -4,10 +4,16 @@
  android:orientation="vertical" android:background="@drawable/widget_row_background">
  <!-- Same horizontal Home Village columns; eliminate the extra inter-village padding. -->
  <include layout="@layout/widget_all_timers_account_narrow" android:layout_width="match_parent" android:layout_height="65dp" android:layout_marginBottom="0dp"/>
- <TextView android:id="@+id/bb_only_name" android:layout_width="match_parent" android:layout_height="20dp"
-  android:gravity="center_vertical" android:paddingLeft="4dp" android:textColor="#FFFFFF"
-  android:textSize="10sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end"
-  android:visibility="gone"/>
+ <LinearLayout android:id="@+id/bb_header" android:layout_width="match_parent" android:layout_height="20dp"
+  android:orientation="horizontal" android:gravity="center_vertical"
+  android:paddingLeft="4dp" android:paddingRight="4dp">
+  <TextView android:id="@+id/bb_only_name" android:layout_width="83dp" android:layout_height="match_parent"
+   android:gravity="left|center_vertical" android:textColor="#FFFFFF"
+   android:textSize="10sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end"/>
+  <TextView android:id="@+id/bb_builder_count" android:layout_width="58dp"
+   android:layout_height="match_parent" android:gravity="left|center_vertical"
+   android:text="0✓ 2⚒" android:textColor="#8BE3AD" android:textSize="9sp" android:singleLine="true"/>
+ </LinearLayout>
  <LinearLayout android:id="@+id/bb_row_0" android:layout_width="match_parent" android:layout_height="20dp" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false" android:paddingLeft="4dp" android:paddingRight="4dp">
 <LinearLayout android:id="@+id/bb_slot_0_group" android:layout_width="0dp" android:layout_weight="1"
   android:layout_height="match_parent" android:orientation="horizontal"

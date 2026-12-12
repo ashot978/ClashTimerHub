@@ -47,8 +47,8 @@ public class CategoryControlsTest {
  }
  @Test public void compactRowsStayReadableAndHiddenBuilderBaseRowsCollapse(){
   boolean[] both={true,true,true,true,true,true,true,true};
-  assertEquals(45+40+1,AllTimersWidgetSettings.accountRowDp(both,1));
-  assertEquals(65+40+1,AllTimersWidgetSettings.accountRowDp(both,0));
+  assertEquals(45+20+40+1,AllTimersWidgetSettings.accountRowDp(both,1));
+  assertEquals(65+20+40+1,AllTimersWidgetSettings.accountRowDp(both,0));
   assertEquals(41,AllTimersWidgetSettings.accountRowDp(both,2,true));
   boolean[] gemOnly={false,false,false,false,false,false,false,true};
   assertFalse(AllTimersWidgetSettings.builderBaseRowVisible(gemOnly,false,0));
@@ -135,5 +135,32 @@ public class CategoryControlsTest {
   }
   assertEquals(210,FloatingButtonPositions.pairSyncX(319,320,52,52,6));
   assertEquals(268,FloatingButtonPositions.pairGemX(210,52,6));
+ }
+
+ @Test public void builderCountsUseTheSameFormatInBothVillages(){
+  AllTimersTestData.Account a=new AllTimersTestData.Account("Shotty");
+  a.ready=1;a.builders=5;a.bbBuilderReady=1;a.bbBuilders=1;
+  assertEquals("1✓ 5⚒",AllTimersTestService.builderCountLabel(a.ready,a.builders));
+  assertEquals("1✓ 1⚒",AllTimersTestService.builderCountLabel(a.bbBuilderReady,a.bbBuilders));
+  assertEquals("2✓ 0⚒",AllTimersTestService.builderCountLabel(2,0));
+  assertEquals("0✓ 0⚒",AllTimersTestService.builderCountLabel(0,0));
+ }
+ @Test public void builderBaseMixedCompletionDoesNotMoveTheBuilderTimer(){
+  assertFalse(AllTimersTestService.showBuilderBaseReadyBadge(4,1,200,100));
+  assertTrue(AllTimersTestService.showBuilderBaseReadyBadge(5,1,200,100));
+  assertFalse(AllTimersTestService.showBuilderBaseReadyBadge(5,1,100,100));
+  assertFalse(AllTimersTestService.showBuilderBaseReadyBadge(5,0,200,100));
+  assertFalse(AllTimersTestService.showBuilderBaseReadyBadge(6,1,200,100));
+  assertFalse(AllTimersTestService.showBuilderBaseReadyBadge(7,1,200,100));
+ }
+ @Test public void builderCountHeaderDoesNotIncreaseWideRowHeightOrShowForHiddenBuilders(){
+  boolean[] both={true,true,true,true,true,true,true,true};
+  assertEquals(41,AllTimersWidgetSettings.accountRowDp(both,2));
+  both[4]=false;
+  assertEquals(45+40+1,AllTimersWidgetSettings.accountRowDp(both,1));
+  assertEquals(65+40+1,AllTimersWidgetSettings.accountRowDp(both,0));
+  boolean[] onlyBb={false,false,false,false,true,true,true,true};
+  assertEquals(41,AllTimersWidgetSettings.accountRowDp(onlyBb,2));
+  assertEquals(61,AllTimersWidgetSettings.accountRowDp(onlyBb,1));
  }
 }

@@ -55,6 +55,7 @@ final class AllTimersWidgetSettings {
   if(!villageVisible(visible,1))return standalone;
   boolean home=villageVisible(visible,0),wide=mode==2;
   int height=(home?(wide?20:mode==1?45:65):20)+1; // One divider per account.
+  if(home&&!wide&&selected(visible,4))height+=20; // Separate BB builder count header on smaller widgets.
   if(builderBaseRowVisible(visible,wide,0))height+=20;
   if(!wide&&builderBaseRowVisible(visible,false,1))height+=20;
   return height;
