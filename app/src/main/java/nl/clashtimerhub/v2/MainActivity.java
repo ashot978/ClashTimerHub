@@ -946,7 +946,7 @@ public final class MainActivity extends Activity {
    TimerWidget.update(this);
    renderSelectedDetail();
   });
-  TextView maxTitle=label("✓  MAX STATUS",14);
+  TextView maxTitle=label("✓  HOME VILLAGE · MAX STATUS",14);
    maxTitle.setTextColor(0xff8be3ad);detailPanel.addView(maxTitle);
    for(String categoryName:categories){
     CheckBox box=new CheckBox(this);
@@ -957,17 +957,6 @@ public final class MainActivity extends Activity {
     box.setOnCheckedChangeListener((button,checked)->{
      AppData.setMaxed(this,ac,categoryName,checked);
      TimerWidget.update(this);renderDashboard();
-    });
-   }
-   for(String categoryName:new String[]{CategoryNotificationSettings.BB_BUILDERS,CategoryNotificationSettings.BB_RESEARCH}){
-    CheckBox box=new CheckBox(this);
-    box.setText("Builder Base · "+BuilderBaseTimers.categoryLabel(categoryName,I18n.english(this))+" MAX");
-    box.setTextColor(0xff8be3ad);
-    box.setChecked(AppData.isMaxed(this,ac,categoryName));
-    detailPanel.addView(box);
-    box.setOnCheckedChangeListener((button,checked)->{
-     AppData.setMaxed(this,ac,categoryName,checked);
-     TimerWidget.update(this);renderDashboard();renderSelectedDetail();
     });
    }
   for(String cat:categories){
@@ -984,21 +973,38 @@ public final class MainActivity extends Activity {
   parent.addView(label("BUILDER BASE",15));
   long now=System.currentTimeMillis();
   for(String cat:new String[]{CategoryNotificationSettings.BB_BUILDERS,CategoryNotificationSettings.BB_RESEARCH}){
-   parent.addView(label(BuilderBaseTimers.categoryLabel(cat,en),13));
+   String category=BuilderBaseTimers.categoryLabel(cat,en);
+   boolean maxed=AppData.isMaxed(this,ac,cat);
    ArrayList<JSONObject> list=effectiveList(ac,cat,now);
-   if(list.isEmpty()){
-    boolean maxed=AppData.isMaxed(this,ac,cat);
-    TextView empty=label(maxed?"✓ MAX":en?"No known active upgrades":"Geen bekende actieve upgrades",11);
-    if(maxed)empty.setTextColor(0xff8be3ad);
-    parent.addView(empty);
-   }
+   LinearLayout header=new LinearLayout(this);
+   header.setOrientation(LinearLayout.HORIZONTAL);
+   header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+   TextView title=label(category,13);
+   title.setPadding(dp(12),dp(4),dp(4),dp(4));
+   header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+   CheckBox max=new CheckBox(this);
+   max.setText("MAX");max.setTextSize(13);max.setTextColor(0xff8be3ad);
+   max.setContentDescription("Builder Base · "+category+" MAX");
+   max.setChecked(maxed);
+   header.addView(max,new LinearLayout.LayoutParams(-2,-2));
+   parent.addView(header);
+   TextView empty=label(en?"No known active upgrades":"Geen bekende actieve upgrades",11);
+   empty.setPadding(dp(12),0,dp(12),dp(6));
+   empty.setTextColor(0xffa99bb8);
+   empty.setVisibility(list.isEmpty()&&!maxed?View.VISIBLE:View.GONE);
+   parent.addView(empty);
+   max.setOnCheckedChangeListener((button,checked)->{
+    AppData.setMaxed(this,ac,cat,checked);
+    empty.setVisibility(list.isEmpty()&&!checked?View.VISIBLE:View.GONE);
+    TimerWidget.update(this);renderDashboard();
+   });
    for(JSONObject row:list)addTimerRow(parent,row,true,true);
   }
   long tower=BuilderBaseTimers.clockReady(this,ac);
   parent.addView(label("Clock Tower · "+(tower<0?(en?"Unknown":"Onbekend"):tower<=now?(en?"Ready (last sync)":"Klaar (laatste sync)"):finishAt(tower)),13));
   GemMineForecast.Result mine=GemMineTracker.estimate(this,ac,now);
   String gemText=mine==null?(en?"Tap to register collection":"Tik om ophalen te registreren"):
-   mine.gems+"/"+mine.capacity+" · "+(mine.fullAt<=now?(en?"Full (estimated)":"Vol (geschat)"):finishAt(mine.fullAt))+(mine.paused?(en?" · Upgrading":" · Upgrade bezig"):"");
+   (mine.fullAt<=now?(en?"Full (estimated)":"Vol (geschat)"):finishAt(mine.fullAt))+(mine.paused?(en?" · Upgrading":" · Upgrade bezig"):"");
   TextView gem=label("💎 Gem Mine · "+gemText,13);
   gem.setOnClickListener(v->startActivity(new Intent(this,GemMineActivity.class).putExtra(GemMineActivity.ACCOUNT,ac)));
   parent.addView(gem);
