@@ -40,7 +40,8 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
   if(ac==null||cat==null||id==null||name==null||source<=0||finish<=0)return;
   if(!CategoryNotificationSettings.enabled(prefs,cat))return;
   long now=System.currentTimeMillis();
-  if(!early&&now+60000L<finish)return;
+  boolean clockTower=CategoryNotificationSettings.CLOCK_TOWER.equals(cat);
+  if(!early&&AlarmTiming.completion(clockTower,now,finish)==AlarmTiming.Decision.DROP)return;
   if(early&&(now+60000L<finish-lead*60000L||now>=finish))return;
   if(!BuilderBaseTimers.isReminder(cat)&&finish<=prefs.getLong("ack_"+ac,0L))return;
   boolean gem=CategoryNotificationSettings.GEM_MINE.equals(cat);
@@ -61,6 +62,12 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
    }
   }catch(Exception e){android.util.Log.w("ClashTimerHub","Upgrade alert validation failed",e);}
   if(!stillCurrent)return;
+  // A Clock Tower completion must never notify before its calculated end.
+  // Retry a premature but still-current delivery instead of dropping it.
+  if(!early&&AlarmTiming.completion(clockTower,System.currentTimeMillis(),finish)==AlarmTiming.Decision.RETRY){
+   TimerWidget.retryClockTowerCompletion(ctx,intent,finish);
+   return;
+  }
   if(Build.VERSION.SDK_INT>=33&&ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
     !=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
   NotificationManager nm=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
