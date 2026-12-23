@@ -1,9 +1,11 @@
 # Clash Timer Hub 1.1.0
 
 ### NL
-- Clock Tower-klaarmeldingen worden niet meer vóór de berekende eindtijd getoond.
-- Andere timermeldingen blijven ongewijzigd.
+- Alle klaarmeldingen worden pas op of na de berekende eindtijd getoond.
+- Voortijdig ontvangen klaaralarmen worden opnieuw ingepland.
+- De vooraf ingestelde 'Bijna klaar'-meldingen blijven ongewijzigd.
 
 ### EN
-- Clock Tower completion alerts no longer appear before their calculated end time.
-- Other timer alerts remain unchanged.
+- All completion alerts now wait until their calculated end time.
+- Premature completion alarms are rescheduled.
+- Advance 'Almost ready' alerts remain unchanged.
