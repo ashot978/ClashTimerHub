@@ -1,12 +1,18 @@
 package nl.clashtimerhub.v2;
 
-/** Completion delivery policy; early warnings keep their existing timing rules. */
+/** Shared completion delivery policy; early warnings keep their existing timing rules. */
 final class AlarmTiming {
- enum Decision { DELIVER, DROP, RETRY }
+ enum Decision { DELIVER, RETRY }
  private AlarmTiming(){}
- static Decision completion(boolean clockTower,long now,long finish){
-  if(clockTower)return now<finish?Decision.RETRY:Decision.DELIVER;
-  // Preserve the existing completion tolerance for all other timer categories.
-  return now+60_000L<finish?Decision.DROP:Decision.DELIVER;
+ // A small forecast-matching tolerance is only for rejecting stale alarms.
+ // It must never permit a notification before either calculated deadline.
+ static boolean matchesForecast(long scheduled,long current){
+  return scheduled>0L&&current>0L&&Math.abs(current-scheduled)<=2_000L;
+ }
+ static long completionAt(long scheduled,long current){
+  return Math.max(scheduled,current);
+ }
+ static Decision completion(long now,long scheduled,long current){
+  return now<completionAt(scheduled,current)?Decision.RETRY:Decision.DELIVER;
  }
 }
