@@ -1,4 +1,4 @@
-# Clash Timer Hub 1.1.0
+# Clash Timer Hub 1.1.1
 
 ### NL
 - Alle klaarmeldingen worden pas op of na de berekende eindtijd getoond.

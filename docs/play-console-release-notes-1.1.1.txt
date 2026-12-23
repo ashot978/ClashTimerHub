@@ -1,0 +1,90 @@
+<en-US>
+• Completion notifications now wait until the timer's calculated end time.
+• Premature completion alarms are rescheduled instead of being shown too early.
+• Advance 'Almost ready' notifications remain unchanged.
+</en-US>
+<nl-NL>
+• Klaarmeldingen verschijnen pas op of na de berekende eindtijd.
+• Voortijdig ontvangen klaaralarmen worden opnieuw ingepland.
+• De 'Bijna klaar'-meldingen blijven ongewijzigd.
+</nl-NL>
+<de-DE>
+• Abschlussmeldungen erscheinen erst ab der berechneten Endzeit.
+• Vorzeitig ausgelöste Abschlussalarme werden neu geplant.
+• Die Vorabmeldungen „Fast fertig“ bleiben unverändert.
+</de-DE>
+<fr-FR>
+• Les notifications de fin attendent désormais l'heure de fin calculée.
+• Les alertes de fin prématurées sont reprogrammées.
+• Les notifications anticipées « Presque terminé » restent inchangées.
+</fr-FR>
+<es-ES>
+• Los avisos de finalización esperan hasta la hora de fin calculada.
+• Las alertas de finalización prematuras se reprograman.
+• Los avisos previos de «Casi listo» no cambian.
+</es-ES>
+<it-IT>
+• Le notifiche di completamento attendono l'orario di fine calcolato.
+• Gli avvisi di completamento anticipati vengono riprogrammati.
+• Le notifiche di preavviso «Quasi pronto» restano invariate.
+</it-IT>
+<pt-BR>
+• Os avisos de conclusão aguardam o horário de término calculado.
+• Alertas de conclusão prematuros são reagendados.
+• Os avisos prévios de «Quase pronto» permanecem inalterados.
+</pt-BR>
+<pt-PT>
+• Os avisos de conclusão aguardam a hora de fim calculada.
+• Os alertas de conclusão prematuros são reagendados.
+• Os avisos prévios de «Quase pronto» mantêm-se inalterados.
+</pt-PT>
+<pl-PL>
+• Powiadomienia o zakończeniu czekają na obliczony czas zakończenia.
+• Przedwczesne alerty o zakończeniu są planowane ponownie.
+• Powiadomienia „Prawie gotowe” pozostają bez zmian.
+</pl-PL>
+<tr-TR>
+• Tamamlanma bildirimleri hesaplanan bitiş zamanını bekler.
+• Erken gelen tamamlanma alarmları yeniden planlanır.
+• «Neredeyse hazır» ön bildirimleri değişmedi.
+</tr-TR>
+<ja-JP>
+• 完了通知は、計算されたタイマーの終了時刻まで待機するようになりました。
+• 早く届いた完了アラームは再設定されます。
+• 「まもなく完了」の事前通知は変更ありません。
+</ja-JP>
+<ko-KR>
+• 완료 알림은 계산된 타이머 종료 시간까지 기다립니다.
+• 너무 일찍 수신된 완료 알람은 다시 예약됩니다.
+• ‘곧 완료’ 사전 알림은 그대로 유지됩니다.
+</ko-KR>
+<zh-CN>
+• 完成通知现在会等到计时器计算出的结束时间。
+• 提前收到的完成提醒将重新安排。
+• “即将完成”预先通知保持不变。
+</zh-CN>
+<hi-IN>
+• पूर्ण होने की सूचनाएँ अब टाइमर के गणना किए गए समाप्ति समय तक प्रतीक्षा करती हैं।
+• समय से पहले मिले पूर्णता अलार्म फिर से शेड्यूल किए जाते हैं।
+• ‘लगभग तैयार’ वाली अग्रिम सूचनाएँ पहले जैसी रहेंगी।
+</hi-IN>
+<sv-SE>
+• Slutaviseringar väntar nu till den beräknade sluttiden.
+• För tidiga slutlarm schemaläggs på nytt.
+• Förhandsaviseringar om att något snart är klart är oförändrade.
+</sv-SE>
+<da-DK>
+• Afslutningsnotifikationer venter nu til den beregnede sluttid.
+• For tidlige afslutningsalarmer planlægges på ny.
+• Forhåndsnotifikationer om, at noget snart er klart, er uændrede.
+</da-DK>
+<fi-FI>
+• Valmistumisilmoitukset odottavat nyt laskettuun päättymisaikaan asti.
+• Liian aikaiset valmistumishälytykset ajoitetaan uudelleen.
+• Pian valmis -ennakkoilmoitukset pysyvät ennallaan.
+</fi-FI>
+<cs-CZ>
+• Oznámení o dokončení nyní čekají do vypočteného času dokončení.
+• Předčasné alarmy dokončení se naplánují znovu.
+• Předběžná oznámení „Téměř hotovo“ zůstávají beze změny.
+</cs-CZ>
