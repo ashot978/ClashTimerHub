@@ -23,6 +23,32 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
    .setAutoCancel(true).setContentIntent(open);
   nm.notify(880099,n.build());
  }
+ /** Shared validation of the delivered alarm against the currently tracked timer. */
+ static final class CurrentAlarm {
+  final JSONObject row;
+  final long finish;
+  CurrentAlarm(JSONObject row,long finish){this.row=row;this.finish=finish;}
+ }
+ static CurrentAlarm currentAlarm(Context ctx,SharedPreferences prefs,Intent intent){
+  String ac=intent.getStringExtra("account"),cat=intent.getStringExtra("category"),
+   id=intent.getStringExtra("id"),name=intent.getStringExtra("name");
+  long source=intent.getLongExtra("sourceFinish",0L),scheduled=intent.getLongExtra("finish",0L);
+  int pos=intent.getIntExtra("row",-1);
+  if(ac==null||cat==null||id==null||name==null||source<=0||scheduled<=0)return null;
+  try{
+   JSONArray upgrades=BuilderBaseTimers.alarmRows(ctx,prefs);
+   for(int i=0;i<upgrades.length();i++){
+    if(pos>=0&&i!=pos&&!BuilderBaseTimers.isReminder(cat))continue;
+    JSONObject row=upgrades.optJSONObject(i);if(row==null)continue;
+    if(!ac.equals(row.optString("account"))||!cat.equals(row.optString("category"))
+     ||!name.equals(row.optString("name"))||source!=row.optLong("finish",0L)
+     ||!id.equals(row.optString("id","row-"+i)))continue;
+    long current=UpgradeForecast.finish(ctx,row);
+    return AlarmTiming.matchesForecast(scheduled,current)?new CurrentAlarm(row,current):null;
+   }
+  }catch(Exception e){android.util.Log.w("ClashTimerHub","Upgrade alert validation failed",e);}
+  return null;
+ }
  @Override public void onReceive(Context ctx,Intent intent){
   if(intent==null)return;
   if("nl.clashtimerhub.v2.TEST_SCHEDULED_ALARM".equals(intent.getAction())){sendTest(ctx);return;}
@@ -40,27 +66,19 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
   if(ac==null||cat==null||id==null||name==null||source<=0||finish<=0)return;
   if(!CategoryNotificationSettings.enabled(prefs,cat))return;
   long now=System.currentTimeMillis();
-  if(!early&&now+60000L<finish)return;
   if(early&&(now+60000L<finish-lead*60000L||now>=finish))return;
   if(!BuilderBaseTimers.isReminder(cat)&&finish<=prefs.getLong("ack_"+ac,0L))return;
   boolean gem=CategoryNotificationSettings.GEM_MINE.equals(cat);
   if(gem&&GemMineTracker.notified(prefs,ac,id,early))return;
-  boolean stillCurrent=false;
-  String resolvedName=ClashNames.resolvedName(name,-1L);
-  try{
-   JSONArray upgrades=BuilderBaseTimers.alarmRows(ctx,prefs);
-   for(int i=0;i<upgrades.length();i++){
-    if(pos>=0&&i!=pos&&!BuilderBaseTimers.isReminder(cat))continue;
-    JSONObject row=upgrades.optJSONObject(i);if(row==null)continue;
-    if(!ac.equals(row.optString("account"))||!cat.equals(row.optString("category"))
-     ||!name.equals(row.optString("name"))||source!=row.optLong("finish",0L)
-     ||!id.equals(row.optString("id","row-"+i)))continue;
-    stillCurrent=Math.abs(UpgradeForecast.finish(ctx,row)-finish)<=2000L;
-    if(stillCurrent)resolvedName=ClashNames.displayName(row);
-    break;
-   }
-  }catch(Exception e){android.util.Log.w("ClashTimerHub","Upgrade alert validation failed",e);}
-  if(!stillCurrent)return;
+  CurrentAlarm current=currentAlarm(ctx,prefs,intent);
+  if(current==null)return;
+  String resolvedName=ClashNames.displayName(current.row);
+  // All completion notifications must wait for the calculated timer end.
+  // Never drop a premature alarm if it still represents the current timer.
+  if(!early&&AlarmTiming.completion(System.currentTimeMillis(),finish,current.finish)==AlarmTiming.Decision.RETRY){
+   TimerWidget.retryCompletion(ctx,intent);
+   return;
+  }
   if(Build.VERSION.SDK_INT>=33&&ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
     !=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
   NotificationManager nm=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);

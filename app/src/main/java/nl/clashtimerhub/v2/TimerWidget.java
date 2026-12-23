@@ -109,6 +109,9 @@ public class TimerWidget extends AppWidgetProvider {
   if(REFRESH.equals(action))schedule(context);
   else if(AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(action))update(context);
  }
+ private static int upgradeAlarmCode(String ac,String cat,String id,int row,int kind){
+  return ("unified:"+ac+":"+cat+":"+id+":"+row+":"+kind).hashCode();
+ }
  private static PendingIntent alarmIntent(Context ctx,int code,Intent extras,int flags){
   Intent action=new Intent(ctx,BuilderAlarm.class).setAction(UPGRADE_ACTION);
   if(extras!=null)action.putExtras(extras);
@@ -172,7 +175,7 @@ public class TimerWidget extends AppWidgetProvider {
      if(!enabled||(early?lead<=0:!completion)||finish<=now)continue;
      long when=early?finish-lead*60000L:finish;
      if(when<=now)continue;
-     int code=("unified:"+ac+":"+cat+":"+id+":"+i+":"+kind).hashCode();
+     int code=upgradeAlarmCode(ac,cat,id,i,kind);
      Intent extras=new Intent().putExtra("account",ac).putExtra("category",cat)
       .putExtra("id",id).putExtra("row",i).putExtra("name",row.optString("name",""))
       .putExtra("sourceFinish",original).putExtra("finish",finish).putExtra("early",early);
@@ -185,6 +188,34 @@ public class TimerWidget extends AppWidgetProvider {
   }catch(Exception e){android.util.Log.e("ClashTimerHub","Scheduling alarms failed",e);}
   prefs.edit().putString(UPGRADE_CODES,scheduled.toString()).apply();
   update(ctx);
+ }
+ /** Re-arm only the same tracked completion; leave every other alarm intact. */
+ static synchronized void retryCompletion(Context ctx,Intent delivered){
+  if(delivered.getBooleanExtra("early",false))return;
+  String ac=delivered.getStringExtra("account"),cat=delivered.getStringExtra("category"),id=delivered.getStringExtra("id");
+  long finish=delivered.getLongExtra("finish",0L);
+  if(ac==null||cat==null||id==null||finish<=0)return;
+  android.content.SharedPreferences prefs=AppData.prefs(ctx);
+  if(!prefs.getBoolean("notifyEnabled",true)||!prefs.getBoolean("notifyOnFinish",true)
+   ||!CategoryNotificationSettings.enabled(prefs,cat))return;
+  if(!BuilderBaseTimers.isReminder(cat)&&finish<=prefs.getLong("ack_"+ac,0L))return;
+  if(CategoryNotificationSettings.GEM_MINE.equals(cat)&&GemMineTracker.notified(prefs,ac,id,false))return;
+  int code=upgradeAlarmCode(ac,cat,id,delivered.getIntExtra("row",-1),0);
+  try{
+   JSONArray scheduled=new JSONArray(prefs.getString(UPGRADE_CODES,"[]"));
+   boolean tracked=false;
+   for(int i=0;i<scheduled.length();i++)if(scheduled.optInt(i)==code){tracked=true;break;}
+   // A concurrent sync may already have cancelled or replaced this alarm.
+   if(!tracked)return;
+   BuilderAlarm.CurrentAlarm current=BuilderAlarm.currentAlarm(ctx,prefs,delivered);
+   if(current==null)return;
+   long deadline=AlarmTiming.completionAt(finish,current.finish);
+   AlarmManager mgr=(AlarmManager)ctx.getSystemService(Context.ALARM_SERVICE);
+   if(mgr==null)return;
+   Intent retry=new Intent(delivered).putExtra("finish",deadline);
+   PendingIntent operation=alarmIntent(ctx,code,retry,PendingIntent.FLAG_UPDATE_CURRENT);
+   scheduleOne(mgr,Math.max(System.currentTimeMillis(),deadline),operation);
+  }catch(Exception e){android.util.Log.e("ClashTimerHub","Completion retry failed: "+id,e);}
  }
  private static boolean scheduleOne(AlarmManager alarms,long time,PendingIntent op){
   if(Build.VERSION.SDK_INT>=23){
