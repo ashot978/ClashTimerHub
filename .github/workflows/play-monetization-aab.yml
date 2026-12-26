@@ -111,3 +111,5 @@ jobs:
             docs/play-console-release-notes-1.1.0.txt
           if-no-files-found: error
           retention-days: 30
+
+# Production rebuild of tested 1.1.2 (1639); no application changes.
