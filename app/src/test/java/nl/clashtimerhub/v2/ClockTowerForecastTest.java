@@ -94,4 +94,35 @@ public class ClockTowerForecastTest {
   ClockTowerForecast.State repeated=ClockTowerForecast.reconcile(inferred,T+H+M,0,22*H-11*M);
   assertEquals(1,ClockTowerForecast.withVerifiedCompletedFreeBoost(inferred,repeated,10).intervals.size());
  }
+
+ @Test public void activeTowerIsShownBeforeCooldownButAlarmStillUsesCooldown(){
+  long boost=533_000L;
+  ClockTowerForecast.State a=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,boost,22*H);
+  assertEquals(T+boost,ClockTowerForecast.displayDeadline(a,T,a.observedAt));
+  assertEquals(T+22*H,ClockTowerForecast.nextKnownReady(a));
+  assertEquals(T+22*H,ClockTowerForecast.displayDeadline(a,T+boost,a.observedAt));
+  assertEquals(T+52*H-9*boost,ClockTowerForecast.upgradeFinish(a,T,T+52*H));
+  assertEquals(T+M,ClockTowerForecast.upgradeFinish(a,T,T+10*M));
+ }
+ @Test public void activeBoostWithoutCooldownCannotReuseOldReady(){
+  ClockTowerForecast.State old=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,0,0);
+  ClockTowerForecast.State a=ClockTowerForecast.reconcile(old,T+M,8*M,-1);
+  assertEquals(T+9*M,ClockTowerForecast.displayDeadline(a,T+M,a.observedAt));
+  assertEquals(-1L,ClockTowerForecast.displayDeadline(a,T+9*M,a.observedAt));
+  assertEquals(-1L,ClockTowerForecast.nextKnownReady(a));
+ }
+ @Test public void resyncDoesNotDeductElapsedWorkTwice(){
+  ClockTowerForecast.State a=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,10*M,22*H);
+  ClockTowerForecast.State b=ClockTowerForecast.reconcile(a,T+M,9*M,22*H-M);
+  assertEquals(T+30*M,ClockTowerForecast.upgradeFinish(a,T,T+120*M));
+  assertEquals(T+30*M,ClockTowerForecast.upgradeFinish(b,T+M,T+111*M));
+  assertEquals(T+3*H,ClockTowerForecast.upgradeFinish(b,T+H,T+3*H));
+  assertEquals(T+3*H,ClockTowerForecast.upgradeFinish(b,0,T+3*H));
+ }
+ @Test public void newerExportWithoutTowerFieldsCannotConfirmOldReady(){
+  ClockTowerForecast.State old=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,0,0);
+  assertEquals(-1L,ClockTowerForecast.displayDeadline(old,T+M,T+M));
+  ClockTowerForecast.State active=ClockTowerForecast.reconcile(old,T+1000,3000,-1);
+  assertEquals(T+4000,ClockTowerForecast.displayDeadline(active,T+1000,T+1000));
+ }
 }

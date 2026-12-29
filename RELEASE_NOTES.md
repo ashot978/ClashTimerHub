@@ -1,11 +1,9 @@
-# Clash Timer Hub 1.1.1
-
 ### NL
-- Alle klaarmeldingen worden pas op of na de berekende eindtijd getoond.
-- Voortijdig ontvangen klaaralarmen worden opnieuw ingepland.
-- De vooraf ingestelde 'Bijna klaar'-meldingen blijven ongewijzigd.
+- De widget toont eerst de actieve klokkentorenboost en daarna de bekende wachttijd.
+- Builder Base-bouwers en onderzoek rekenen met de gesynchroniseerde boost.
+- In de brede widget heeft de tweede regel het label Builder Base.
 
 ### EN
-- All completion alerts now wait until their calculated end time.
-- Premature completion alarms are rescheduled.
-- Advance 'Almost ready' alerts remain unchanged.
+- The widget shows the active Clock Tower boost before the known cooldown.
+- Builder Base construction and research now factor in the synced boost.
+- The wide widget labels the second row as Builder Base.

@@ -31,7 +31,7 @@ final class AllTimersTestData {
   int bbBuilders,bbBuilderReady,bbResearch,bbResearchReady,clockReady,gemReady,gemLevel=-1,gemCount=-1,gemCapacity;
   long bbBuilderAt=Long.MAX_VALUE,bbResearchAt=Long.MAX_VALUE,clockAt=Long.MAX_VALUE,gemAt=Long.MAX_VALUE;
   long gemBoostUntil=-1L;
-  boolean bbBuilderBoost,bbResearchBoost,bbBuilderMax,bbResearchMax,clockKnown,gemKnown;
+  boolean clockBoost,bbBuilderBoost,bbResearchBoost,bbBuilderMax,bbResearchMax,clockKnown,gemKnown;
   Account(String key){this.key=key;}
   long finishFor(int i){
    switch(i){case 0:return builderAt;case 1:return labAt;case 2:return petAt;case 3:return helperNext;
@@ -41,7 +41,7 @@ final class AllTimersTestData {
    switch(i){case 0:return ready;case 1:return labReady;case 2:return petReady;case 3:return helperReady;
     case 4:return bbBuilderReady;case 5:return bbResearchReady;case 6:return clockReady;case 7:return gemReady;default:return 0;}
   }
-  boolean boostedFor(int i){return i==0?builderBoost:i==1?labBoost:i==2?petBoost:i==4?bbBuilderBoost:i==5&&bbResearchBoost;}
+  boolean boostedFor(int i){return i==0?builderBoost:i==1?labBoost:i==2?petBoost:i==4?bbBuilderBoost:i==5?bbResearchBoost:i==6&&clockBoost;}
   boolean maxFor(int i){return i==0?builderMax:i==1?labMax:i==2?petMax:i==4?bbBuilderMax:i==5&&bbResearchMax;}
   boolean knownFor(int i){return i==3?!helpers.isEmpty():i==6?clockKnown:i!=7||gemKnown;}
   
@@ -68,7 +68,9 @@ final class AllTimersTestData {
   a.bbBuilderMax=AppData.isMaxed(ctx,a.key,CategoryNotificationSettings.BB_BUILDERS);
   a.bbResearchMax=AppData.isMaxed(ctx,a.key,CategoryNotificationSettings.BB_RESEARCH);
   GemMineForecast.Result mineEstimate=GemMineTracker.estimate(ctx,a.key,now);
-  long clock=BuilderBaseTimers.clockReady(ctx,a.key),gem=mineEstimate==null?-1L:mineEstimate.fullAt;
+  ClockTowerForecast.State tower=ClockTowerTracker.load(AppData.prefs(ctx),a.key);
+  a.clockBoost=tower.boostEnd>now;
+  long clock=ClockTowerForecast.displayDeadline(tower,now,AppData.prefs(ctx).getLong("lastExportAt_"+a.key,0L)),gem=mineEstimate==null?-1L:mineEstimate.fullAt;
   if(mineEstimate!=null){
    a.gemCount=mineEstimate.gems;a.gemCapacity=mineEstimate.capacity;
    a.gemBoostUntil=mineEstimate.boostedUntil;

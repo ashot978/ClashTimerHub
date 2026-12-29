@@ -33,13 +33,11 @@ final class BuilderBaseTimers {
   long original=row.optLong("finish",0L),at=row.optLong("exportedAt",0L);
   if(at<=0||original<=at)return original;
   ClockTowerForecast.State state=ClockTowerTracker.load(AppData.prefs(ctx),row.optString("account"));
-  // Forecast remaining exported workload against the single observed 10x timeline.
-  // Live exports must confirm whether timer is unaccelerated work or wall time.
-  // Until then use the game's exported finish unchanged rather than double-speed it.
-  return original;
+  return ClockTowerForecast.upgradeFinish(state,at,original);
  }
  static long clockReady(Context ctx,String account){
-  return ClockTowerForecast.nextKnownReady(ClockTowerTracker.load(AppData.prefs(ctx),account));
+  SharedPreferences prefs=AppData.prefs(ctx);
+  return ClockTowerForecast.confirmedDeadline(ClockTowerTracker.load(prefs,account),prefs.getLong("lastExportAt_"+account,0L));
  }
  static long gemReady(Context ctx,String account){
   GemMineForecast.Result result=GemMineTracker.estimate(ctx,account,System.currentTimeMillis());

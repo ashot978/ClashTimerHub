@@ -58,7 +58,7 @@ final class ClockTowerForecast {
   long candidate=boostRemaining>=0?Math.addExact(at,boostRemaining):UNKNOWN;
   // Keep the original anchor for small positive-duration export rounding differences.
   // Explicit zero is authoritative and must end any active forecast.
-  if(boostRemaining>=0&&(boostRemaining==0||!sameEnd(boostEnd,candidate))){
+  if(boostRemaining>=0&&(boostRemaining==0||boostEnd<=at||!sameEnd(boostEnd,candidate))){
    windows.clear();
    for(Interval period:old.intervals){
     long end=Math.min(at,period.end);
@@ -67,6 +67,9 @@ final class ClockTowerForecast {
    boostEnd=candidate;
    if(boostRemaining>0)windows.add(new Interval(at,boostEnd));
   }
+  // An expired cooldown from an older activation cannot establish when
+  // another free boost becomes available after a newly observed boost.
+  if(boostRemaining>0&&cooldownRemaining<0&&cooldownEnd<=at)cooldownEnd=UNKNOWN;
   if(cooldownRemaining>=0){
    long nextCooldown=Math.addExact(at,cooldownRemaining);
    if(cooldownRemaining==0||!sameEnd(cooldownEnd,nextCooldown))cooldownEnd=nextCooldown;
@@ -103,6 +106,23 @@ final class ClockTowerForecast {
  static boolean newFreeBoostCandidate(State old,State current){
   return old.cooldownEnd>=0&&current.observedAt>old.cooldownEnd+END_TOLERANCE_MS&&
    current.cooldownEnd>current.observedAt&&current.cooldownEnd>old.cooldownEnd+END_TOLERANCE_MS;
+ }
+
+ // The tower's active countdown and its free-use alarm are distinct events.
+ static long displayDeadline(State state,long now,long lastExport){
+  return state.boostEnd>now?state.boostEnd:confirmedDeadline(state,lastExport);
+ }
+
+ static long upgradeFinish(State state,long exportedAt,long original){
+  if(exportedAt<=0||original<=exportedAt||state.intervals.isEmpty())return original;
+  // Only work remaining at the export can still be accelerated.
+  return finishAt(exportedAt,original-exportedAt,state.intervals,Collections.emptyList());
+ }
+
+ // A newer export without tower fields cannot confirm an old Ready status.
+ static long confirmedDeadline(State state,long lastExport){
+  long ready=nextKnownReady(state);
+  return lastExport>state.observedAt&&ready<=lastExport?UNKNOWN:ready;
  }
 
  static long nextKnownReady(State state){
