@@ -1,7 +1,7 @@
 name: Verify monetization closed-test branch
 on:
   push:
-    branches: [feature/monetization-closed-test]
+    branches: [verify/builder-base-clock-display]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,9 +45,9 @@ jobs:
           grep -F "package: name='nl.clashtimerhub.app.preview'" "$RUNNER_TEMP/preview-badging.txt"
           grep -F "application-label:'Clash Timer Hub Preview'" "$RUNNER_TEMP/preview-badging.txt"
           "$(dirname "$aapt")/apksigner" verify "$apk"
-          cp "$apk" "$RUNNER_TEMP/ClashTimerHub-Roadmap-Preview2.apk"
+          cp "$apk" "$RUNNER_TEMP/ClashTimerHub-Clock-Preview.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: ClashTimerHub-Roadmap-Preview2-APK
-          path: ${{ runner.temp }}/ClashTimerHub-Roadmap-Preview2.apk
+          name: ClashTimerHub-Clock-Preview-APK
+          path: ${{ runner.temp }}/ClashTimerHub-Clock-Preview.apk
           if-no-files-found: error
