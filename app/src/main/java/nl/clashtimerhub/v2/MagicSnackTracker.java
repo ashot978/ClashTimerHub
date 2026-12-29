@@ -76,7 +76,8 @@ final class MagicSnackTracker {
   // Unknown/invalid data does not introduce an artificial speed boost.
   if(seconds<0||seconds>MAX_SECONDS)return;
   long end=seconds==0L?0L:exportedAt+seconds*1000L;
-  if(end<=now){
+  // Work since export counts even if the snack expired before import.
+  if(seconds==0L){
    target.put(startKey,0L);target.put(endKey,0L);
   }else{
    target.put(startKey,exportedAt);target.put(endKey,end);

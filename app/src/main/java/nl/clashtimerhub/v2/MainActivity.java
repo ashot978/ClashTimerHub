@@ -1000,11 +1000,8 @@ public final class MainActivity extends Activity {
    });
    for(JSONObject row:list)addTimerRow(parent,row,true,true);
   }
-  ClockTowerForecast.State clockState=ClockTowerTracker.load(AppData.prefs(this),ac);
-  if(clockState.boostEnd>now)
-   parent.addView(label((en?"Clock Tower · Boost until ":"Clock Tower · Boost tot ")+finishAt(clockState.boostEnd),13));
-  long tower=ClockTowerForecast.confirmedDeadline(clockState,AppData.prefs(this).getLong("lastExportAt_"+ac,0L));
-  parent.addView(label((en?"Clock Tower · Free boost · ":"Clock Tower · Gratis boost · ")+(tower<0?(en?"Unknown":"Onbekend"):tower<=now?(en?"Ready (last sync)":"Klaar (laatste sync)"):finishAt(tower)),13));
+  long tower=ClockTowerForecast.displayDeadline(ClockTowerTracker.load(AppData.prefs(this),ac),now,AppData.prefs(this).getLong("lastExportAt_"+ac,0L));
+  parent.addView(label("Clock Tower · "+(tower<0?(en?"Unknown":"Onbekend"):tower<=now?(en?"Ready (last sync)":"Klaar (laatste sync)"):finishAt(tower)),13));
   GemMineForecast.Result mine=GemMineTracker.estimate(this,ac,now);
   String gemText=mine==null?(en?"Tap to register collection":"Tik om ophalen te registreren"):
    (mine.fullAt<=now?(en?"Full (estimated)":"Vol (geschat)"):finishAt(mine.fullAt))+(mine.paused?(en?" · Upgrading":" · Upgrade bezig"):"");

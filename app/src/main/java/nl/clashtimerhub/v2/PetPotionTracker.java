@@ -88,7 +88,9 @@ final class PetPotionTracker {
   long seconds=boosts.optLong("pet_boost",-1L);
   if(seconds<=0||seconds>MAX_DURATION/1000L)return null;
   long end=exportedAt+seconds*1000L;
-  if(end<=now||end-now>MAX_DURATION)return null;
+  // The boost may have ended while the export sat on the clipboard.
+  // Its work after exportedAt still counts toward this snapshot.
+  if(exportedAt<=0||end<=exportedAt)return null;
   try{
    JSONObject all=new JSONObject(prefs.getString(KEY,"{}"));
    JSONObject saved=all.optJSONObject(account);
@@ -101,10 +103,10 @@ final class PetPotionTracker {
      if(p==null)continue;
      long start=p.optLong("start",0L),oldEnd=p.optLong("end",0L);
      if(start<=0||oldEnd<=start||oldEnd-start>MAX_DURATION)continue;
-     if(!replaced&&start<=now&&oldEnd>now){
+     if(!replaced&&start<=exportedAt&&oldEnd>exportedAt){
       // The game supplies the authoritative expiry of the current Potion.
-      // Preserve its start; never replay time before the latest JSON sync.
-      if(end>start)updated.put(new JSONObject().put("start",start).put("end",end));
+      // Only the interval since this export contributes to remaining work.
+      updated.put(new JSONObject().put("start",exportedAt).put("end",end));
       replaced=true;
      }else updated.put(new JSONObject().put("start",start).put("end",oldEnd));
     }
@@ -117,7 +119,7 @@ final class PetPotionTracker {
      for(int i=1;i<updated.length();i++)trimmed.put(updated.get(i));
      updated=trimmed;
     }
-    long start=Math.min(now,exportedAt);
+    long start=exportedAt;
     updated.put(new JSONObject().put("start",start).put("end",end));
    }
    all.put(account,new JSONObject().put("syncedAt",now).put("periods",updated));
