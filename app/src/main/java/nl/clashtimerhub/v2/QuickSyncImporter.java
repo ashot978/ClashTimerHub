@@ -240,7 +240,7 @@ public final class QuickSyncImporter {
    .putLong("lastExportAt_"+account,timestamp).putString("lastSyncSummary",status);
   // Helper snapshots are independent of upgrades. Exports without helpers
   // retain the last known helper state instead of erasing it.
-  String helperJson=HelperTracker.merged(prefs,json,account,timestamp);
+  String helperJson=HelperTracker.merged(prefs,json,account,timestamp,parsed);
   if(helperJson!=null)editor.putString(HelperTracker.KEY,helperJson);
   // When Clash provides its own active lab boost duration, reconcile the
   // independent Research Potion timer within this same atomic account sync.
@@ -298,13 +298,17 @@ public final class QuickSyncImporter {
   if(extra)timer.put("extra",true);
   // helper_timer is the remaining duration of the shift ON THIS upgrade.
   // The shared helper_cooldown is not the remaining work time.
+  attachHelper(timer,category,source,helperLevel,timestamp);
+  out.put(timer);
+ }
+ static void attachHelper(JSONObject timer,String category,JSONObject source,int helperLevel,long timestamp)throws JSONException{
   long helperSeconds=source==null?0L:source.optLong("helper_timer",0L);
   if(helperLevel>0&&helperSeconds>0&&helperSeconds<=3600L
      &&("Bouwers".equals(category)||"Laboratorium".equals(category))){
    timer.put("helperUntil",timestamp+helperSeconds*1000L);
    timer.put("helperLevel",helperLevel);
   }
-  out.put(timer);
  }
 }
+
 

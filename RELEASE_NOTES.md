@@ -1,9 +1,9 @@
 ### NL
-- De klokkentoren gebruikt de nieuwste geëxporteerde eindtijd, zonder marge.
-- Ontbrekende klokkentorendata toont geen verouderde countdown of melding.
-- Bekijk en kopieer timerdiagnose via de accountdetails.
+- Helpers tonen hun actieve werktijd én cooldown afzonderlijk.
+- Helperstatus telt live af en wisselt automatisch naar cooldown.
+- Helpermeldingen volgen de beschikbaarheid, niet het einde van de werkperiode.
 
 ### EN
-- Clock Tower uses the latest exported deadline, without a timing margin.
-- Missing Clock Tower data no longer shows or alerts on a stale countdown.
-- View and copy timing diagnostics from account details.
+- Helpers show their active work time and cooldown separately.
+- Helper status counts down live and switches to cooldown automatically.
+- Helper reminders use availability, not the end of the work period.

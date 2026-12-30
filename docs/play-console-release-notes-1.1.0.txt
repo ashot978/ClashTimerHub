@@ -1,54 +1,54 @@
 <en-US>
-• Clock Tower uses the latest exported deadline and no longer shows stale timers. Timing diagnostics are available in account details.
+• Helpers now show active work time and cooldown separately, with live countdowns and availability reminders.
 </en-US>
 <nl-NL>
-• De klokkentoren gebruikt de nieuwste geëxporteerde eindtijd en toont geen verouderde timers. Timerdiagnose is beschikbaar in accountdetails.
+• Helpers tonen nu actieve werktijd en cooldown afzonderlijk, met live aftellen en beschikbaarheidsmeldingen.
 </nl-NL>
 <de-DE>
-• Der Uhrturm nutzt die neueste exportierte Endzeit und zeigt keine veralteten Timer. Die Zeitdiagnose ist in den Kontodetails verfügbar.
+• Helfer zeigen Arbeitszeit und Abklingzeit getrennt an, mit Live-Countdowns und Verfügbarkeitsmeldungen.
 </de-DE>
 <fr-FR>
-• La tour de l’horloge utilise la dernière échéance exportée et ne montre plus les compteurs obsolètes. Diagnostic dans les détails du compte.
+• Les assistants affichent séparément le temps de travail et de recharge, avec compte à rebours et alertes de disponibilité.
 </fr-FR>
 <es-ES>
-• La torre del reloj usa el último plazo exportado y ya no muestra temporizadores obsoletos. Diagnóstico en los detalles de la cuenta.
+• Los ayudantes muestran por separado el tiempo de trabajo y de espera, con cuentas atrás y avisos de disponibilidad.
 </es-ES>
 <it-IT>
-• La torre dell’orologio usa l’ultima scadenza esportata e non mostra più timer obsoleti. Diagnostica nei dettagli dell’account.
+• Gli aiutanti mostrano separatamente tempo di lavoro e ricarica, con timer in tempo reale e avvisi di disponibilità.
 </it-IT>
 <pt-BR>
-• A torre do relógio usa o prazo exportado mais recente e não exibe temporizadores desatualizados. Diagnóstico nos detalhes da conta.
+• Os ajudantes mostram separadamente o tempo de trabalho e de recarga, com contagens regressivas e alertas de disponibilidade.
 </pt-BR>
 <pt-PT>
-• A torre do relógio utiliza o prazo exportado mais recente e não apresenta temporizadores desatualizados. Diagnóstico nos detalhes da conta.
+• Os ajudantes mostram separadamente o tempo de trabalho e de recarga, com contagens decrescentes e alertas de disponibilidade.
 </pt-PT>
 <pl-PL>
-• Wieża zegarowa używa najnowszego wyeksportowanego terminu i nie pokazuje nieaktualnych liczników. Diagnostyka w szczegółach konta.
+• Pomocnicy pokazują osobno czas pracy i odnowienia, z odliczaniem na żywo i alertami o dostępności.
 </pl-PL>
 <tr-TR>
-• Saat Kulesi son dışa aktarılan bitiş zamanını kullanır ve eski sayaçları göstermez. Zaman tanılama bilgileri hesap ayrıntılarında.
+• Yardımcılar çalışma ve bekleme sürelerini ayrı gösterir; canlı sayaçlar ve kullanılabilirlik bildirimleri eklendi.
 </tr-TR>
 <ja-JP>
-• 時計塔は最新のエクスポート終了時刻を使用し、古いタイマーを表示しません。アカウント詳細で時間診断を確認できます。
+• ヘルパーの作業時間とクールダウンを別々に表示し、リアルタイムのカウントダウンと利用可能通知に対応しました。
 </ja-JP>
 <ko-KR>
-• 시계탑은 최신 내보내기 종료 시간을 사용하며 오래된 타이머를 표시하지 않습니다. 계정 상세에서 타이밍 진단을 확인할 수 있습니다.
+• 도우미의 작업 시간과 재사용 대기시간을 구분해 표시하고 실시간 카운트다운과 사용 가능 알림을 제공합니다.
 </ko-KR>
 <zh-CN>
-• 时光钟楼使用最新导出的结束时间，不再显示过时的计时器。可在账号详情中查看计时诊断。
+• 助手的工作时间与冷却时间分别显示，并提供实时倒计时和可用提醒。
 </zh-CN>
 <hi-IN>
-• क्लॉक टावर नवीनतम निर्यात समय का उपयोग करता है और पुराने टाइमर नहीं दिखाता। खाते के विवरण में समय निदान उपलब्ध है।
+• सहायक अब काम का समय और कूलडाउन अलग दिखाते हैं, लाइव काउंटडाउन और उपलब्धता की सूचनाओं के साथ।
 </hi-IN>
 <sv-SE>
-• Klocktornet använder den senaste exporterade sluttiden och visar inte inaktuella timers. Tidsdiagnostik finns i kontodetaljerna.
+• Hjälpare visar arbetstid och nedkylning separat, med nedräkning i realtid och tillgänglighetsaviseringar.
 </sv-SE>
 <da-DK>
-• Urtårnet bruger den seneste eksporterede sluttid og viser ikke forældede timere. Tidsdiagnostik findes i kontodetaljerne.
+• Hjælpere viser arbejdstid og nedkøling separat med nedtælling i realtid og tilgængelighedsnotifikationer.
 </da-DK>
 <fi-FI>
-• Kellotorni käyttää uusinta vietyä päättymisaikaa eikä näytä vanhentuneita ajastimia. Aikadiagnostiikka löytyy tilitiedoista.
+• Avustajat näyttävät työajan ja jäähtymisajan erikseen reaaliaikaisine laskureineen ja saatavuusilmoituksineen.
 </fi-FI>
 <cs-CZ>
-• Hodinová věž používá nejnovější exportovaný čas dokončení a nezobrazuje zastaralé časovače. Diagnostika je v podrobnostech účtu.
+• Pomocníci zobrazují dobu práce a obnovy zvlášť, s živým odpočtem a upozorněními na dostupnost.
 </cs-CZ>

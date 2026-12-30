@@ -145,6 +145,15 @@ public class TimerWidget extends AppWidgetProvider {
    long finish=UpgradeForecast.finish(ctx,row);
    if(finish>now&&finish<earliest)earliest=finish;
   }
+  // Refresh helper status when its work shift ends, independently of readiness.
+  try{
+   JSONArray accounts=new JSONArray(AppData.prefs(ctx).getString("accounts","[]"));
+   for(int i=0;i<accounts.length();i++){
+    HelperTracker.Snapshot snap=HelperTracker.forAccount(ctx,accounts.optString(i));
+    if(snap!=null)for(HelperTracker.Helper h:snap.items)
+     if(h.workingUntil>now)earliest=Math.min(earliest,h.workingUntil);
+   }
+  }catch(Exception e){android.util.Log.w("ClashTimerHub","Helper refresh unavailable",e);}
   if(earliest!=Long.MAX_VALUE)try{scheduleOne(mgr,earliest+1000,operation);}
   catch(Exception e){android.util.Log.w("ClashTimerHub","Widget refresh unavailable",e);}
  }
@@ -243,3 +252,4 @@ public class TimerWidget extends AppWidgetProvider {
   }
  }
 }
+

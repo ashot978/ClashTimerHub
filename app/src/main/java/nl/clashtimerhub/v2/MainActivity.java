@@ -1037,12 +1037,8 @@ public final class MainActivity extends Activity {
   long now=System.currentTimeMillis();
   boolean en=I18n.english(this);
   for(HelperTracker.Helper helper:snap.items){
-   String level=helper.level>0?(en?" · Level ":" · Niveau ")+helper.level:"";
-   String remaining=helper.readyAt<0?(en?"Cooldown unknown":"Cooldown onbekend"):
-      HelperTracker.remaining(helper.readyAt,now,en);
-   String work=helper.workingUntil>now?
-      (en?" · Working ":" · Bezig ")+HelperTracker.remaining(helper.workingUntil,now,en):"";
-   TextView label=label(helper.name(en)+level+"\n"+remaining+work,12);
+   TextView label=label(helperLabel(helper,now,en),12);
+   label.setTag(helper);
    label.setPadding(dp(8),dp(5),dp(8),dp(5));
    label.setTextColor(0xffffd783);
    parent.addView(label);
@@ -1051,6 +1047,10 @@ public final class MainActivity extends Activity {
    .format(new java.util.Date(snap.importedAt));
   TextView last=label((en?"Last export: ":"Laatste export: ")+updated,11);
   last.setTextColor(0xffa99bb8);parent.addView(last);
+ }
+ private static String helperLabel(HelperTracker.Helper helper,long now,boolean en){
+  String level=helper.level>0?(en?" · Level ":" · Niveau ")+helper.level:"";
+  return helper.name(en)+level+"\n"+helper.status(now,en);
  }
  private void renderTimelinePreview(LinearLayout parent){
   TextView header=label("◷  TIJDLIJN · ALLE ACCOUNTS",15);header.setTextColor(0xffffd783);parent.addView(header);
@@ -1161,6 +1161,9 @@ public final class MainActivity extends Activity {
  }
  private boolean refreshTimeTree(View view,long now){
   boolean expired=false;
+  if(view instanceof TextView&&view.getTag() instanceof HelperTracker.Helper){
+   ((TextView)view).setText(helperLabel((HelperTracker.Helper)view.getTag(),now,I18n.english(this)));
+  }
   if(view instanceof LinearLayout&&view.getTag() instanceof Long){
    LinearLayout group=(LinearLayout)view;
    long finish=(Long)view.getTag();
@@ -1880,4 +1883,5 @@ public final class MainActivity extends Activity {
  }
  private void toast(String s){Toast.makeText(this,t(s),Toast.LENGTH_LONG).show();}
 }
+
 

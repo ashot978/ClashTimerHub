@@ -41,7 +41,7 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
     if(pos>=0&&i!=pos&&!BuilderBaseTimers.isReminder(cat))continue;
     JSONObject row=upgrades.optJSONObject(i);if(row==null)continue;
     if(!ac.equals(row.optString("account"))||!cat.equals(row.optString("category"))
-     ||!name.equals(row.optString("name"))||source!=row.optLong("finish",0L)
+     ||(!BuilderBaseTimers.isReminder(cat)&&!name.equals(row.optString("name")))||source!=row.optLong("finish",0L)
      ||!id.equals(row.optString("id","row-"+i)))continue;
     long current=UpgradeForecast.finish(ctx,row);
     return AlarmTiming.matchesForecast(scheduled,current)?new CurrentAlarm(row,current):null;
@@ -107,3 +107,4 @@ public final class BuilderAlarm extends android.content.BroadcastReceiver {
   TimerWidget.update(ctx);
  }
 }
+

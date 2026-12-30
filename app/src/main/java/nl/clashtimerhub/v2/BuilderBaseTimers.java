@@ -57,10 +57,11 @@ final class BuilderBaseTimers {
    String ac=names.optString(i);
    HelperTracker.Snapshot helpers=HelperTracker.forAccount(ctx,ac);
    if(helpers!=null)for(HelperTracker.Helper helper:helpers.items)
-    reminder(rows,ac,CategoryNotificationSettings.HOME_HELPERS,"helper-"+helper.id,helper.name(en),helper.readyAt);
+    reminder(rows,ac,CategoryNotificationSettings.HOME_HELPERS,"helper-"+helper.id,helper.name(en),helper.availableAt());
    reminder(rows,ac,CategoryNotificationSettings.CLOCK_TOWER,"clock-tower","Clock Tower",clockReady(ctx,ac));
    reminder(rows,ac,CategoryNotificationSettings.GEM_MINE,GemMineTracker.alarmId(ctx,ac),"Gem Mine",gemReady(ctx,ac));
   }
   return rows;
  }
 }
+

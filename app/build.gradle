@@ -43,7 +43,7 @@ android { namespace 'nl.clashtimerhub.v2'; compileSdk 36
    buildConfigField 'boolean', 'GITHUB_UPDATES', 'false'
    buildConfigField 'boolean', 'MONETIZATION_TEST_PURCHASES', testPurchases.toString()
    targetSdk 36
-   versionName '1.1.4'
+   versionName '1.1.5'
    if (playVersion.isPresent()) versionCode playVersion.get().toInteger()
    if (playKeystore) signingConfig signingConfigs.playUpload
   }
@@ -74,4 +74,5 @@ dependencies {
  playImplementation 'androidx.work:work-runtime:2.12.0'
  playImplementation 'com.google.guava:guava:33.4.0-android'
  implementation 'com.google.mlkit:text-recognition:16.0.1'; implementation 'com.google.android.gms:play-services-auth:22.0.0'; implementation 'com.squareup.okhttp3:okhttp:4.12.0'; implementation 'androidx.core:core:1.16.0'; testImplementation 'junit:junit:4.13.2'; testImplementation 'org.json:json:20240303' }
+
 
