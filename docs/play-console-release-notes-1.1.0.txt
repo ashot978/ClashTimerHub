@@ -1,72 +1,54 @@
 <en-US>
-• Fixed premature completion notifications across all timers, including Clock Tower.
-• Builder Base construction and research upgrades now show their correct names.
+• Clock Tower uses the latest exported deadline and no longer shows stale timers. Timing diagnostics are available in account details.
 </en-US>
 <nl-NL>
-• Voortijdige voltooiingsmeldingen voor alle timers, inclusief Clock Tower, opgelost.
-• Builder Base-bouw- en onderzoeksupgrades tonen nu de juiste namen.
+• De klokkentoren gebruikt de nieuwste geëxporteerde eindtijd en toont geen verouderde timers. Timerdiagnose is beschikbaar in accountdetails.
 </nl-NL>
 <de-DE>
-• Vorzeitige Abschlussmeldungen aller Timer behoben, einschließlich Uhrturm.
-• Bau- und Forschungsupgrades der Bauarbeiterbasis zeigen korrekte Namen.
+• Der Uhrturm nutzt die neueste exportierte Endzeit und zeigt keine veralteten Timer. Die Zeitdiagnose ist in den Kontodetails verfügbar.
 </de-DE>
 <fr-FR>
-• Correction des notifications de fin prématurées, y compris la tour de l’horloge.
-• Noms corrects des améliorations de construction et de recherche de la base des ouvriers.
+• La tour de l’horloge utilise la dernière échéance exportée et ne montre plus les compteurs obsolètes. Diagnostic dans les détails du compte.
 </fr-FR>
 <es-ES>
-• Corregidas las notificaciones de finalización prematuras, incluida la torre del reloj.
-• Nombres correctos de mejoras de construcción e investigación de la base del constructor.
+• La torre del reloj usa el último plazo exportado y ya no muestra temporizadores obsoletos. Diagnóstico en los detalles de la cuenta.
 </es-ES>
 <it-IT>
-• Corrette le notifiche premature di completamento, inclusa la torre dell’orologio.
-• Nomi corretti per gli upgrade di costruzione e ricerca della base del costruttore.
+• La torre dell’orologio usa l’ultima scadenza esportata e non mostra più timer obsoleti. Diagnostica nei dettagli dell’account.
 </it-IT>
 <pt-BR>
-• Corrigidas notificações prematuras de conclusão, incluindo a torre do relógio.
-• Nomes corretos nas melhorias de construção e pesquisa da base do construtor.
+• A torre do relógio usa o prazo exportado mais recente e não exibe temporizadores desatualizados. Diagnóstico nos detalhes da conta.
 </pt-BR>
 <pt-PT>
-• Corrigidas notificações prematuras de conclusão, incluindo a torre do relógio.
-• Nomes corretos nas melhorias de construção e investigação da base do construtor.
+• A torre do relógio utiliza o prazo exportado mais recente e não apresenta temporizadores desatualizados. Diagnóstico nos detalhes da conta.
 </pt-PT>
 <pl-PL>
-• Naprawiono przedwczesne powiadomienia, także wieży zegarowej.
-• Poprawne nazwy ulepszeń budowy i badań w bazie budowniczego.
+• Wieża zegarowa używa najnowszego wyeksportowanego terminu i nie pokazuje nieaktualnych liczników. Diagnostyka w szczegółach konta.
 </pl-PL>
 <tr-TR>
-• Saat Kulesi dahil erken tamamlanma bildirimleri düzeltildi.
-• İnşaatçı Üssü inşaat ve araştırma yükseltmelerinin doğru adları gösteriliyor.
+• Saat Kulesi son dışa aktarılan bitiş zamanını kullanır ve eski sayaçları göstermez. Zaman tanılama bilgileri hesap ayrıntılarında.
 </tr-TR>
 <ja-JP>
-• 時計塔を含む全タイマーの早すぎる完了通知を修正。
-• 大工の拠点の建設・研究アップグレード名を修正。
+• 時計塔は最新のエクスポート終了時刻を使用し、古いタイマーを表示しません。アカウント詳細で時間診断を確認できます。
 </ja-JP>
 <ko-KR>
-• 시계탑을 포함한 모든 타이머의 조기 완료 알림 수정.
-• 장인 기지 건설 및 연구 업그레이드 이름 수정.
+• 시계탑은 최신 내보내기 종료 시간을 사용하며 오래된 타이머를 표시하지 않습니다. 계정 상세에서 타이밍 진단을 확인할 수 있습니다.
 </ko-KR>
 <zh-CN>
-• 修复包括时光钟楼在内的所有计时器提前完成通知。
-• 修正建筑大师基地建筑和研究升级名称。
+• 时光钟楼使用最新导出的结束时间，不再显示过时的计时器。可在账号详情中查看计时诊断。
 </zh-CN>
 <hi-IN>
-• क्लॉक टावर सहित सभी टाइमर की समय से पहले आने वाली सूचनाएँ ठीक कीं।
-• बिल्डर बेस निर्माण और शोध अपग्रेड के सही नाम।
+• क्लॉक टावर नवीनतम निर्यात समय का उपयोग करता है और पुराने टाइमर नहीं दिखाता। खाते के विवरण में समय निदान उपलब्ध है।
 </hi-IN>
 <sv-SE>
-• Åtgärdade för tidiga slutaviseringar, inklusive klocktornet.
-• Korrekta namn på bygg- och forskningsuppgraderingar i byggarbasen.
+• Klocktornet använder den senaste exporterade sluttiden och visar inte inaktuella timers. Tidsdiagnostik finns i kontodetaljerna.
 </sv-SE>
 <da-DK>
-• Rettet for tidlige afslutningsnotifikationer, inklusive klokketårnet.
-• Korrekte navne på bygge- og forskningsopgraderinger i byggerbasen.
+• Urtårnet bruger den seneste eksporterede sluttid og viser ikke forældede timere. Tidsdiagnostik findes i kontodetaljerne.
 </da-DK>
 <fi-FI>
-• Korjattu ennenaikaiset valmistumisilmoitukset, myös kellotornissa.
-• Rakentajatukikohdan rakennus- ja tutkimuspäivitysten oikeat nimet.
+• Kellotorni käyttää uusinta vietyä päättymisaikaa eikä näytä vanhentuneita ajastimia. Aikadiagnostiikka löytyy tilitiedoista.
 </fi-FI>
 <cs-CZ>
-• Opraveny předčasné notifikace dokončení včetně hodinové věže.
-• Správné názvy stavebních a výzkumných vylepšení základny stavitelů.
+• Hodinová věž používá nejnovější exportovaný čas dokončení a nezobrazuje zastaralé časovače. Diagnostika je v podrobnostech účtu.
 </cs-CZ>

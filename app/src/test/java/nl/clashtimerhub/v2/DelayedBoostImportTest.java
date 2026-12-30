@@ -31,6 +31,18 @@ public class DelayedBoostImportTest {
   assertEquals(T+20000L,snacks.getLong("builderEnd"));
   assertEquals(T+20000L,snacks.getLong("labEnd"));
  }
+ @Test public void towerTraceKeepsClipboardAndImportTimesSeparateFromExportDeadline()throws Exception{
+  JSONObject export=new JSONObject().put("boosts",new JSONObject()
+   .put("clocktower_boost",0).put("clocktower_cooldown",78));
+  long copy=T+44_000L,paste=T+49_000L;
+  JSONObject row=new JSONObject(ClockTowerTracker.mergedFromExport(EMPTY,export,"A",T,copy,paste)).getJSONObject("A");
+  assertEquals(T, row.getLong("observedAt"));
+  assertEquals(copy,row.getLong("copiedAt"));
+  assertEquals(paste,row.getLong("importedAt"));
+  assertEquals(78_000L,row.getLong("rawCooldownMs"));
+  // Clipboard age is diagnostic, not a fictional addition to the export deadline.
+  assertEquals(T+78_000L,row.getLong("cooldownEnd"));
+ }
  @Test public void towerExportSeparatesRemainingBoostAndFreeUse()throws Exception{
   JSONObject export=new JSONObject().put("boosts",new JSONObject()
    .put("clocktower_boost",533).put("clocktower_cooldown",79733));
@@ -42,3 +54,4 @@ public class DelayedBoostImportTest {
   assertFalse(map.has("B"));
  }
 }
+

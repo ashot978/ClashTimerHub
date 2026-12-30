@@ -34,6 +34,35 @@ final class ClockTowerTracker {
   catch(Exception ignored){return ClockTowerForecast.State.empty();}
  }
 
+ /** A shareable timing-only trace; no player tag, export payload or credentials. */
+ static String diagnostic(SharedPreferences prefs,String account,long now){
+  try{
+   JSONObject saved=new JSONObject(prefs.getString(KEY,"{}")).optJSONObject(account);
+   if(saved==null)return "No Clock Tower observation";
+   StateDetails d=new StateDetails(saved,now,prefs.getLong("lastExportAt_"+account,0L));
+   return d.toString();
+  }catch(Exception e){return "Clock Tower diagnostic unavailable";}
+ }
+ private static final class StateDetails {
+  final JSONObject saved;final long now,lastExport;
+  StateDetails(JSONObject saved,long now,long lastExport){this.saved=saved;this.now=now;this.lastExport=lastExport;}
+  private String time(long millis){
+   if(millis<=0)return "unknown";
+   return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS Z",java.util.Locale.ROOT).format(new java.util.Date(millis));
+  }
+  @Override public String toString(){
+   ClockTowerForecast.State state=decode(saved);
+   long shown=ClockTowerForecast.displayDeadline(state,now,lastExport);
+   return "Export: "+time(state.observedAt)+"\nClipboard copy: "+time(saved.optLong("copiedAt",0L))+
+    "\nImport: "+time(saved.optLong("importedAt",0L))+"\nLatest account export: "+time(lastExport)+
+    "\nRaw boost (ms): "+saved.optLong("rawBoostMs",-1L)+"\nRaw cooldown (ms): "+saved.optLong("rawCooldownMs",-1L)+
+    "\nBoost end: "+time(state.boostEnd)+"\nCooldown end: "+time(state.cooldownEnd)+
+    "\nReadiness alarm: "+time(ClockTowerForecast.confirmedDeadline(state,lastExport))+
+    "\nDisplayed end: "+time(shown)+"\nChecked: "+time(now)+
+    "\nRemaining (ms): "+(shown<0?-1L:Math.max(0L,shown-now));
+  }
+ }
+
  /** Unknown/absent is not zero; validate numeric seconds and avoid overflow. */
  static long milliseconds(JSONObject boosts,String key){
   if(boosts==null||!boosts.has(key)||boosts.isNull(key))return ClockTowerForecast.UNKNOWN;
@@ -46,6 +75,9 @@ final class ClockTowerTracker {
  }
 
  static String mergedFromExport(SharedPreferences prefs,JSONObject export,String account,long exportedAt){
+  return mergedFromExport(prefs,export,account,exportedAt,0L,0L);
+ }
+ static String mergedFromExport(SharedPreferences prefs,JSONObject export,String account,long exportedAt,long copiedAt,long importedAt){
   JSONObject boosts=export.optJSONObject("boosts");
   long active=milliseconds(boosts,"clocktower_boost"),cooldown=milliseconds(boosts,"clocktower_cooldown");
   if(active<0&&cooldown<0)return null;
@@ -65,6 +97,8 @@ final class ClockTowerTracker {
    long lastFree=newFree?exportedAt:previous==null?-1L:previous.optLong("lastFreeCandidateAt",-1L);
    all.put(account,new JSONObject().put("lastActiveSyncAt",lastActive).put("lastFreeCandidateAt",lastFree).put("observedAt",state.observedAt)
     .put("boostEnd",state.boostEnd).put("cooldownEnd",state.cooldownEnd)
+    .put("rawBoostMs",active).put("rawCooldownMs",cooldown)
+    .put("copiedAt",copiedAt).put("importedAt",importedAt)
     .put("intervals",intervals));
    return all.toString();
   }catch(Exception e){
@@ -73,3 +107,4 @@ final class ClockTowerTracker {
   }
  }
 }
+

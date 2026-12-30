@@ -28,7 +28,10 @@ public final class QuickSyncImporter {
   }
  }
  private QuickSyncImporter(){}
- public static synchronized String importJson(Context context,String raw)throws Exception{
+ public static String importJson(Context context,String raw)throws Exception{
+  return importJson(context,raw,0L);
+ }
+ public static synchronized String importJson(Context context,String raw,long copiedAt)throws Exception{
   if(raw==null||raw.length()>10000000)throw new IllegalArgumentException("Klembord is leeg of te groot");
   int start=raw.indexOf('{'),end=raw.lastIndexOf('}');
   if(start<0||end<=start)throw new IllegalArgumentException("Geen JSON gevonden");
@@ -262,7 +265,7 @@ public final class QuickSyncImporter {
     String cycle=GemMineTracker.mergedFromExport(prefs,new JSONObject(base).optJSONObject(account),account);
     if(cycle!=null)editor.putString(GemMineTracker.KEY,cycle);
    }
-   String tower=ClockTowerTracker.mergedFromExport(prefs,json,account,timestamp);
+   String tower=ClockTowerTracker.mergedFromExport(prefs,json,account,timestamp,copiedAt,now);
    if(tower!=null)editor.putString(ClockTowerTracker.KEY,tower);
   }
   String extras=SyncExtras.merged(prefs,json,account,timestamp);
@@ -304,3 +307,4 @@ public final class QuickSyncImporter {
   out.put(timer);
  }
 }
+

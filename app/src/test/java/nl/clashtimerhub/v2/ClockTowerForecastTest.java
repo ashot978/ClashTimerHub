@@ -15,16 +15,24 @@ public class ClockTowerForecastTest {
   assertEquals(1,next.intervals.size());
   assertEquals(32*M*10,ClockTowerForecast.productionBetween(T,T+32*M,next.intervals,Collections.emptyList()));
  }
- @Test public void roundedEndDoesNotMoveOriginalAnchorOrCreditNewBoost(){
+ @Test public void freshestExplicitEndWinsWithoutArtificialTolerance(){
   ClockTowerForecast.State a=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,32*M,22*H);
   ClockTowerForecast.State b=ClockTowerForecast.reconcile(a,T+M,31*M+3000,22*H-M-3000);
-  assertEquals(a.boostEnd,b.boostEnd);
-  assertEquals(a.cooldownEnd,b.cooldownEnd);
+  assertEquals(a.boostEnd+3000,b.boostEnd);
+  assertEquals(a.cooldownEnd-3000,b.cooldownEnd);
   ClockTowerForecast.State c=ClockTowerForecast.reconcile(b,T+2*M,30*M+5000,22*H-2*M+5000);
-  assertEquals(a.boostEnd,c.boostEnd);
-  assertEquals(a.cooldownEnd,c.cooldownEnd);
+  assertEquals(a.boostEnd+5000,c.boostEnd);
+  assertEquals(a.cooldownEnd+5000,c.cooldownEnd);
   assertEquals(1,c.intervals.size());
-  assertEquals(32*M*10,ClockTowerForecast.productionBetween(T,T+32*M,c.intervals,Collections.emptyList()));
+  assertEquals((32*M+5000)*10,ClockTowerForecast.productionBetween(T,T+32*M+5000,c.intervals,Collections.emptyList()));
+ }
+ @Test public void fortyFourSecondCorrectionReplacesEarlierCooldown(){
+  ClockTowerForecast.State old=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,0,44_000L);
+  long at=T+10_000L;
+  ClockTowerForecast.State fresh=ClockTowerForecast.reconcile(old,at,0,78_000L);
+  assertEquals(at+78_000L,ClockTowerForecast.displayDeadline(fresh,at,at));
+  assertEquals(at+78_000L,ClockTowerForecast.confirmedDeadline(fresh,at));
+  assertSame(fresh,ClockTowerForecast.reconcile(fresh,T,0,44_000L));
  }
  @Test public void newFreeBoostRequiresElapsedCooldownAndFreshEvidence(){
   ClockTowerForecast.State a=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,0,H);
@@ -119,6 +127,12 @@ public class ClockTowerForecastTest {
   assertEquals(T+3*H,ClockTowerForecast.upgradeFinish(b,T+H,T+3*H));
   assertEquals(T+3*H,ClockTowerForecast.upgradeFinish(b,0,T+3*H));
  }
+ @Test public void newerExportWithoutTowerFieldsCannotShowOrScheduleAnOldFutureDeadline(){
+  ClockTowerForecast.State old=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,0,78_000L);
+  assertEquals(T+78_000L,ClockTowerForecast.displayDeadline(old,T+10_000L,T));
+  assertEquals(-1L,ClockTowerForecast.displayDeadline(old,T+44_000L,T+44_000L));
+  assertEquals(-1L,ClockTowerForecast.confirmedDeadline(old,T+44_000L));
+ }
  @Test public void newerExportWithoutTowerFieldsCannotConfirmOldReady(){
   ClockTowerForecast.State old=ClockTowerForecast.reconcile(ClockTowerForecast.State.empty(),T,0,0);
   assertEquals(-1L,ClockTowerForecast.displayDeadline(old,T+M,T+M));
@@ -126,3 +140,4 @@ public class ClockTowerForecastTest {
   assertEquals(T+4000,ClockTowerForecast.displayDeadline(active,T+1000,T+1000));
  }
 }
+

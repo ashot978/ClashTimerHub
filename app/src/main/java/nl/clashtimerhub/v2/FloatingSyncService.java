@@ -415,7 +415,7 @@ public final class FloatingSyncService extends Service {
      "Klembord is leeg. Kopieer eerst de Clash-JSON.");
     return;
    }
-   finishOverlaySync(true,QuickSyncImporter.importJson(this,value.toString()));
+   finishOverlaySync(true,QuickSyncImporter.importJson(this,value.toString(),clip.getDescription().getTimestamp()));
   }catch(Exception error){
    android.util.Log.w("ClashTimerHub","Focused overlay import failed",error);
    finishOverlaySync(false,error.getMessage()==null?
@@ -542,3 +542,4 @@ public final class FloatingSyncService extends Service {
  }
  @Override public IBinder onBind(Intent intent){return null;}
 }
+

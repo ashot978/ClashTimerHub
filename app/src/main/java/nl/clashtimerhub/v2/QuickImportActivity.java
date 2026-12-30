@@ -79,7 +79,7 @@ public final class QuickImportActivity extends Activity {
      "Klembord is leeg. Kopieer eerst de Clash-JSON.");
     return;
    }
-   String result=QuickSyncImporter.importJson(this,raw.toString());
+   String result=QuickSyncImporter.importJson(this,raw.toString(),clip.getDescription().getTimestamp());
    complete(true,result);
   }catch(Exception error){
    android.util.Log.e("ClashTimerHub","Foreground JSON import failed",error);
@@ -111,3 +111,4 @@ public final class QuickImportActivity extends Activity {
   super.onDestroy();
  }
 }
+

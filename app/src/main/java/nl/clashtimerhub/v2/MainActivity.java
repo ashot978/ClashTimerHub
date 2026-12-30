@@ -1002,6 +1002,18 @@ public final class MainActivity extends Activity {
   }
   long tower=ClockTowerForecast.displayDeadline(ClockTowerTracker.load(AppData.prefs(this),ac),now,AppData.prefs(this).getLong("lastExportAt_"+ac,0L));
   parent.addView(label("Clock Tower · "+(tower<0?(en?"Unknown":"Onbekend"):tower<=now?(en?"Ready (last sync)":"Klaar (laatste sync)"):finishAt(tower)),13));
+  Button towerDiagnostics=new Button(this);
+  towerDiagnostics.setAllCaps(false);towerDiagnostics.setTextSize(12);
+  towerDiagnostics.setText(en?"Clock Tower timing details":"Klokkentoren timerdiagnose");
+  towerDiagnostics.setOnClickListener(v->{
+   String trace=ClockTowerTracker.diagnostic(AppData.prefs(this),ac,System.currentTimeMillis());
+   new android.app.AlertDialog.Builder(this).setTitle(en?"Clock Tower timing details":"Klokkentoren timerdiagnose")
+    .setMessage(trace).setPositiveButton(en?"Copy":"Kopiëren",(dialog,which)->{
+     android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+     if(cm!=null)cm.setPrimaryClip(android.content.ClipData.newPlainText("Clock Tower timing",trace));
+    }).setNegativeButton(en?"Close":"Sluiten",null).show();
+  });
+  parent.addView(towerDiagnostics);
   GemMineForecast.Result mine=GemMineTracker.estimate(this,ac,now);
   String gemText=mine==null?(en?"Tap to register collection":"Tik om ophalen te registreren"):
    (mine.fullAt<=now?(en?"Full (estimated)":"Vol (geschat)"):finishAt(mine.fullAt))+(mine.paused?(en?" · Upgrading":" · Upgrade bezig"):"");
@@ -1603,7 +1615,7 @@ public final class MainActivity extends Activity {
    android.content.ClipData clip=clipboard.getPrimaryClip();
    if(clip==null||clip.getItemCount()==0)throw new IllegalArgumentException("Geen Clash-data gevonden");
    CharSequence raw=clip.getItemAt(0).coerceToText(this);
-   String result=QuickSyncImporter.importJson(this,raw==null?"":raw.toString());
+   String result=QuickSyncImporter.importJson(this,raw==null?"":raw.toString(),clip.getDescription().getTimestamp());
    refreshExternalImport();
    toast(result);
   }catch(Exception e){toast("Synchroniseren mislukt: "+e.getMessage());}
@@ -1868,3 +1880,4 @@ public final class MainActivity extends Activity {
  }
  private void toast(String s){Toast.makeText(this,t(s),Toast.LENGTH_LONG).show();}
 }
+

@@ -15,6 +15,7 @@ final class ClockTowerForecast {
  static final int MULTIPLIER=10;
  static final long END_TOLERANCE_MS=5_000L;
 
+ // Used only for Gem Mine upgrade identity, never to choose a Clock Tower deadline.
  static boolean sameEnd(long oldEnd,long newEnd){
   return oldEnd>=0&&newEnd>=0&&Math.abs(oldEnd-newEnd)<=END_TOLERANCE_MS;
  }
@@ -56,9 +57,9 @@ final class ClockTowerForecast {
   ArrayList<Interval> windows=new ArrayList<>(old.intervals);
   long boostEnd=old.boostEnd,cooldownEnd=old.cooldownEnd;
   long candidate=boostRemaining>=0?Math.addExact(at,boostRemaining):UNKNOWN;
-  // Keep the original anchor for small positive-duration export rounding differences.
-  // Explicit zero is authoritative and must end any active forecast.
-  if(boostRemaining>=0&&(boostRemaining==0||boostEnd<=at||!sameEnd(boostEnd,candidate))){
+  // Every fresh explicit observation is authoritative, even if the deadline
+  // differs by only one second. A stale prediction must not win over the game.
+  if(boostRemaining>=0){
    windows.clear();
    for(Interval period:old.intervals){
     long end=Math.min(at,period.end);
@@ -72,7 +73,7 @@ final class ClockTowerForecast {
   if(boostRemaining>0&&cooldownRemaining<0&&cooldownEnd<=at)cooldownEnd=UNKNOWN;
   if(cooldownRemaining>=0){
    long nextCooldown=Math.addExact(at,cooldownRemaining);
-   if(cooldownRemaining==0||!sameEnd(cooldownEnd,nextCooldown))cooldownEnd=nextCooldown;
+   cooldownEnd=nextCooldown;
   }
   return new State(at,boostEnd,cooldownEnd,windows);
  }
@@ -110,6 +111,7 @@ final class ClockTowerForecast {
 
  // The tower's active countdown and its free-use alarm are distinct events.
  static long displayDeadline(State state,long now,long lastExport){
+  if(lastExport>state.observedAt)return UNKNOWN;
   return state.boostEnd>now?state.boostEnd:confirmedDeadline(state,lastExport);
  }
 
@@ -119,10 +121,10 @@ final class ClockTowerForecast {
   return finishAt(exportedAt,original-exportedAt,state.intervals,Collections.emptyList());
  }
 
- // A newer export without tower fields cannot confirm an old Ready status.
+ // A newer export without tower fields cannot confirm any old deadline.
  static long confirmedDeadline(State state,long lastExport){
   long ready=nextKnownReady(state);
-  return lastExport>state.observedAt&&ready<=lastExport?UNKNOWN:ready;
+  return lastExport>state.observedAt?UNKNOWN:ready;
  }
 
  static long nextKnownReady(State state){
@@ -189,3 +191,4 @@ final class ClockTowerForecast {
   return lower;
  }
 }
+
